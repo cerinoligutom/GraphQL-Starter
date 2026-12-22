@@ -1,0 +1,9 @@
+# Settings for Orca (https://orca.dev/docs/model/orca-yaml). Only the Orca app reads this file.
+scripts:
+  # Runs in every new worktree.
+  setup: |
+    pnpm install --frozen-lockfile
+    pnpm generate:gql-types
+
+# Agents start once setup has finished.
+setupAgentStartupPolicy: wait-for-setup

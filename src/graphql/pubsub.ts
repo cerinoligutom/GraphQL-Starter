@@ -1,6 +1,6 @@
-import { PubSubEngine } from 'graphql-subscriptions';
+import type { PubSubEngine } from 'graphql-subscriptions';
 import { RedisPubSub } from 'graphql-redis-subscriptions';
-import { createRedisClient } from '@/redis/index.js';
+import { createRedisClient } from '#redis';
 
 // If you prefer a different PubSub implementation see:
 // https://www.apollographql.com/docs/apollo-server/data/subscriptions/#pubsub-implementations

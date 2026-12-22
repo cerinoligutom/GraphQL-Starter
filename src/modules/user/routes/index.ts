@@ -1,12 +1,11 @@
-import { asyncHandler } from '@/utils/index.js';
 import express from 'express';
-import { getUserHandler } from './handlers/get-user.handler.js';
-import { getUsersHandler } from './handlers/get-users.handler.js';
+import { getUserHandler } from './handlers/get-user.handler.ts';
+import { getUsersHandler } from './handlers/get-users.handler.ts';
 
 const router = express.Router();
 
-router.get('/api/v1/users', asyncHandler(getUsersHandler));
+router.get('/api/v1/users', getUsersHandler);
 
-router.get('/api/v1/users/:userId', asyncHandler(getUserHandler));
+router.get('/api/v1/users/:userId', getUserHandler);
 
 export const userRouter = router;

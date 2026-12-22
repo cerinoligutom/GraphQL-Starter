@@ -1,6 +1,6 @@
-import { ErrorHandler } from '@/shared/types/index.js';
+import type { ErrorHandler } from '#shared/types';
 import pg from 'pg';
-import { DatabaseError } from '../database.error.js';
+import { DatabaseError } from '../database.error.ts';
 
 const { DatabaseError: PostgresDatabaseError } = pg;
 

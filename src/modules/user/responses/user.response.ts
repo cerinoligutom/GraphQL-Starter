@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UserSchema } from '@/db/schema/index.js';
+import { UserSchema } from '#db/schema';
 
 export const ResponseUserFullSchema = z
   .object({

@@ -1,4 +1,4 @@
-import { BaseError } from './base.error.js';
+import { BaseError } from './base.error.ts';
 
 export class UnauthenticatedError extends BaseError {
   constructor(message?: string) {

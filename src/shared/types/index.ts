@@ -1,1 +1,1 @@
-export * from './ErrorHandler.js';
+export * from './ErrorHandler.ts';

@@ -1,6 +1,7 @@
-import cors, { CorsOptions } from 'cors';
-import { env } from '@/config/environment.js';
-import { RequestHandler } from 'express';
+import type { CorsOptions } from 'cors';
+import cors from 'cors';
+import { env } from '#config/environment.ts';
+import type { RequestHandler } from 'express';
 import SuperTokens from 'supertokens-node';
 
 export const corsMiddleware = (): RequestHandler => {

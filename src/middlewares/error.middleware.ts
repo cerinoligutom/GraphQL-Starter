@@ -1,5 +1,5 @@
-import { ErrorRequestHandler } from 'express';
-import { handleError } from '@/errors/index.js';
+import type { ErrorRequestHandler } from 'express';
+import { handleError } from '#errors';
 
 export const errorMiddleware = (): ErrorRequestHandler => (unknownError, req, res, next) => {
   if (!unknownError) {
@@ -15,6 +15,4 @@ export const errorMiddleware = (): ErrorRequestHandler => (unknownError, req, re
     data: err.payload,
     stacktrace: err.stack,
   });
-
-  next(err);
 };

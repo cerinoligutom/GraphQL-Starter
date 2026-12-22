@@ -9,6 +9,8 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
 - [Project Structure](#project-structure)
+  - [Imports](#imports)
+  - [Native TypeScript](#native-typescript)
 - [Sample Environment File](#sample-environment-file)
 - [Recommended Workflow](#recommended-workflow)
 - [Database Migrations and Seeding](#database-migrations-and-seeding)
@@ -23,6 +25,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 ## Features
 
 - ESM (ECMAScript Modules) support
+- Runs TypeScript directly with Node. No build step and no transpilers. See [Native TypeScript](#native-typescript).
 - Login with Email and Password
 - Session Management (Access Token + Rotating Refresh Tokens) with [SuperTokens](https://supertokens.com/).
   - [SuperTokens](https://supertokens.com/) is only used for [Session Management](https://supertokens.com/docs/session/introduction) with this setup but it can do more than that. If you need a different kind of Authentication (e.g. Social Login, Passwordless), read more on the SuperTokens docs on how to setup one easily.
@@ -59,7 +62,8 @@ If the nature of your app isn't CRUDy (for a lack of a better word), you probabl
 ## Prerequisites
 
 - [Docker](https://www.docker.com/)
-- [NodeJS](https://nodejs.org/)
+- [NodeJS](https://nodejs.org/) v26 (LTS)
+- [pnpm](https://pnpm.io/)
 - TypeScript
 - [supertokens-website](https://www.npmjs.com/package/supertokens-website) on your frontend app.
   - For the client-side session management.
@@ -75,20 +79,34 @@ pnpm install
 # Generate GraphQL Types
 pnpm generate:gql-types
 
-# Build the project for the first time or when you add dependencies
-docker-compose build
-
-# Start the application (or to restart after making changes to the source code)
-docker-compose up
+# Start the application
+docker compose up
 
 # Or run it in detached mode then listen only to this application's logs
-docker-compose up -d
-docker-compose logs -f api
+docker compose up -d
+docker compose logs -f api
 ```
+
+The app restarts by itself when you change something in `src`. If you add or update dependencies, restart the `api` service and it will install them inside the container:
+
+```bash
+docker compose restart api
+```
+
+**Note:** The container has its own `node_modules` which is separate from the one in your host. Some packages install binaries that only work on the OS and CPU they were installed on so these can't be shared (e.g. macOS host and Linux container).
 
 Then refer to [Database Migrations and Seeding](#database-migrations-and-seeding) to setup the database.
 
 **Note:** You might be prompted to share your drive with Docker if you haven't done so previously. The drive letter you need to share in this case would be the drive letter of where this repository resides.
+
+### Running the app on the host
+
+If you prefer to run the app outside of Docker, start only the services it depends on. There's nothing to configure as the default environment variables already point to them.
+
+```bash
+docker compose up -d db redis supertokens
+pnpm start
+```
 
 ---
 
@@ -138,7 +156,7 @@ If first time setting up:
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **src/config**/\*                                     | Any app level environment configs should go here.                                           |
 | **src/db**/schema/index.ts                            | Zod Database schemas goes here.                                                             |
-| **src/db**/types.d.ts                                 | Generated types by `prisma-kysely`.                                                         |
+| **src/db**/types.ts                                   | Generated types by `prisma-kysely`.                                                         |
 | **src/errors**/`<error-name>`.error.ts                | Custom Errors.                                                                              |
 | **src/generated**/\*\*/\*.ts                          | Generated files.                                                                            |
 | **src/graphql**/scalars/`<scalar-name>`.scalar.ts     | Custom Scalars and their resolvers.                                                         |
@@ -155,20 +173,40 @@ If first time setting up:
 | **src/utils**/`<utility-name>`.util.ts                | Utility files.                                                                              |
 | **src/app.ts**                                        | Main application file.                                                                      |
 | .dockerignore                                         | Folder and files ignored by Docker.                                                         |
-| .eslintignore                                         | Folder and files ignored by ESLint.                                                         |
-| .eslintrc.js                                          | Linter rules are defined here.                                                              |
+| .husky/pre-commit                                     | Git hook that runs Lint-Staged before every commit.                                         |
 | .gitignore                                            | Folder and files that should be ignored by git.                                             |
-| .huskyrc                                              | Husky config. Git hooks made easy.                                                          |
 | .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
 | .prettierrc                                           | Prettier config. An opinionated code formatter.                                             |
 | codegen.yml                                           | GraphQL Code Generator (file watcher) config file.                                          |
 | docker-compose.yml                                    | Docker compose config file.                                                                 |
 | Dockerfile                                            | `Production` Docker config file.                                                            |
 | Dockerfile.dev                                        | `Development` Docker config file used by `docker-compose`.                                  |
-| gulpfile.ts                                           | Gulp task runner config file.                                                               |
+| eslint.config.js                                      | Linter rules are defined here.                                                              |
+| pnpm-workspace.yaml                                   | pnpm settings. e.g. which dependencies are allowed to run install scripts.                  |
+| prisma.config.ts                                      | Prisma config. Database connection and seed command.                                        |
+| scripts/watch-graphql.ts                              | Regenerates the GraphQL types when a `.graphql` file changes. Part of `pnpm start`.         |
 | tsconfig.json                                         | Contains typescript config for this project.                                                |
 
 **Note:** This project structure makes use of **barrel files**, those **index.ts** you see on most of the folders. Make sure not to forget to export your newly created files to their respective **barrel files (index.ts)** if applicable!
+
+### Imports
+
+Anything under `src` can be imported with the `#` prefix. Folders resolve to their barrel file while files need their extension.
+
+```ts
+import { db } from '#db'; // src/db/index.ts
+import { BaseError } from '#errors/base.error.ts'; // src/errors/base.error.ts
+import { loginHandler } from './handlers/login.handler.ts'; // Relative imports work too
+```
+
+This is a native Node feature called [subpath imports](https://nodejs.org/api/packages.html#subpath-imports) so it works everywhere without any extra tooling. See the `imports` field in `package.json`.
+
+### Native TypeScript
+
+Node runs the `.ts` files directly by [stripping the types](https://nodejs.org/api/typescript.html#type-stripping), both in development and in production. `tsc` is only used for type checking. There are two things to keep in mind:
+
+- Syntax that needs to be transpiled such as `enum`, `namespace` and constructor parameter properties can't be used. TypeScript will report an error if you do. For enums, use a `const` object instead. See `src/shared/constants/sort-direction.enum.ts` for an example.
+- Types have to be imported with `import type`. ESLint can fix this for you.
 
 ## Sample Environment File
 
@@ -197,11 +235,11 @@ See files inside `src/config/*` that uses `process.env`. Those are the environme
 
 ### Update your database models in the Prisma Schema
 
-If your feature requires modifications to the database, update the Prisma Schema accordingly then run `pnpm exec prisma migrate dev`.
+If your feature requires modifications to the database, update the Prisma Schema accordingly then run `pnpm db:migrate`.
 
-See [docs](https://www.prisma.io/docs/concepts/components/prisma-migrate/migrate-development-production) if you're unfamiliar with this command.
+This runs `prisma migrate dev`. See [docs](https://www.prisma.io/docs/concepts/components/prisma-migrate/migrate-development-production) if you're unfamiliar with this command.
 
-Since we have `prisma-kysely` configured, this should also generate the corresponding typescript types for your database models and should be usable with Kysely right away for your database queries.
+Since we have `prisma-kysely` configured, this also generates the corresponding typescript types for your database models which are usable with Kysely right away for your database queries.
 
 ### (Optional) Update the seed script
 
@@ -288,54 +326,40 @@ This is also true to scalars at `src/graphql/scalars`.
    - Recommended file name should be in the format: `<graphql-object-type-name>.handler.ts`
 1. Implement. Refer to the route handlers under `user` for examples.
 1. Add this route handler to your router.
-   - Make sure to wrap this with the async handler util.
+   - Errors thrown by async handlers are automatically passed to the error middleware.
 
 ## Database Migrations and Seeding
 
 Migrations and Seeding is handled by Prisma. Refer to [docs](https://www.prisma.io/docs/guides/migrate/developing-with-prisma-migrate) on how to work with this.
 
-The environment variables (see `src/config/environment.ts` file) are currently configured with consideration to a running Docker container so running the scripts below directly from the Host machine wouldn't work. As you can see from the file, the connection strings are pointing to addresses that based on the Docker containers name (defined in `docker-compose.yml`) and the default Docker Network created from running `docker-compose up` makes this work.
-
-This means you should run the Prisma commands within the Docker container. You can do this in two simple ways, either use _(1)_ the Docker extension from VS Code or _(2)_ do it via CLI by:
-
-First, identify the Container ID:
+You can run the commands below either from the host or inside the container. For the latter, prefix them with `docker compose exec api`. For example:
 
 ```bash
-docker ps
+docker compose exec api pnpm db:migrate
 ```
-
-Then run the following command:
-
-```bash
-docker exec -it <container_id> sh
-```
-
-**Tip:** You don't need to supply the entire Container ID, just the first few unique sequence. For example, your target Container ID is `dc123f66554b`. You can just run `docker-exec -it dc sh` and you'll be inside the container.
-
-Once inside the container, you can run your prisma commands.
 
 ### To create a migration and/or run migrations
 
 ```bash
-pnpm exec prisma migrate dev
+pnpm db:migrate
 ```
 
-This will run database migrations. If there are changes in the Prisma Schema before you run this command, it will create a migration file and you will be prompted for a name for the migration. Make sure to double check the output.
+This will run database migrations and update the generated types in `src/db/types.ts`. If there are changes in the Prisma Schema before you run this command, it will create a migration file and you will be prompted for a name for the migration. Make sure to double check the output.
 
 **Important:** If you're not using Docker to run this app, you need to configure the connection strings of the database servers (e.g. Redis, PostgreSQL) via the environment variables.
 
 ### To seed the database
 
 ```bash
-pnpm exec prisma db seed
+pnpm db:seed
 ```
 
 **Important:** Make sure to write idempotent seed scripts!
 
-Resetting the database also runs the seed automatically.
+To reset the database then seed it:
 
 ```bash
-pnpm exec prisma migrate reset
+pnpm db:reset
 ```
 
 ## Session Management with Supertokens
@@ -388,7 +412,7 @@ If sessions with cookies is not an option for you, Supertokens also supports hea
 
 ### For files and folders
 
-Generally, use `snake-case`.
+Generally, use `kebab-case`.
 
 In most cases, we include the file `functionality` in its file name in the format:
 
@@ -399,7 +423,7 @@ For example:
 - get-users`.use-case`.ts
 - sort-direction`.enum`.ts
 - user`.model`.ts
-- async-handler`.util`.ts
+- bcrypt`.util`.ts
 
 TypeScript `Interface` and `Type` file names should match their definition name.
 
@@ -456,10 +480,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    command: npm start
+    command: pnpm start
     volumes:
-      - .:/usr/src/app
-      - /usr/src/app/node_modules
+      - ./:/usr/src/app
+      - node_modules:/usr/src/app/node_modules
     restart: always
 ```
 
@@ -473,19 +497,26 @@ services:
     restart: always
 ```
 
-### Build Locally
+**Note:** The image runs in production mode so you'll also have to set all the environment variables listed in the [Sample Environment File](#sample-environment-file). The app won't start without them.
 
-If you're not using Docker, you can still get your hands on the build files. Normally, you'd want this approach if you're deploying to a VPS and have to move the files via FTP manually to your server or you have a cloud provider that accepts node apps where you'll have to provide it your project files with a `package.json` file in the project folder (typically zipped).
+### Without Docker
 
-Build the project:
+There's no build step so you only need to copy these to your server or cloud provider:
+
+- `src`
+- `package.json`
+- `pnpm-lock.yaml`
+- `pnpm-workspace.yaml`
+- `.husky/install.mjs`
+
+Then install the production dependencies and start the app with `NODE_ENV` set to `production`:
 
 ```bash
-pnpm build:prod
+export NODE_ENV=production
+
+pnpm install --prod --frozen-lockfile
+pnpm start:prod
 ```
-
-This will create a `build` folder in the project directory which you can deploy.
-
-**Note:** You might need to manually install the dependencies yourself if you're using a VPS. Otherwise, your cloud provider's NodeJS container will typically just need a `package.json` from the root folder and they'll do the installation on every deploy.
 
 ## Pro Tips
 
@@ -526,7 +557,9 @@ If something is unclear, confusing, or needs to be refactored, please let me kno
 
 It might not look good to list it here but I think it's important for you to be aware of the issues currently being worked on (and hopefully get a fix from their respective authors/maintainers soon) as you'd still end up with these issues if you were to implement these yourself and use the same dependencies.
 
-- Wrong TypeScript types from Apollo's `graphql-subscriptions` vs `graphql-codegen`. [More info.](https://github.com/cerino-ligutom/GraphQL-Starter/issues/20#issuecomment-978072791)
+- **TypeScript v7** - Staying on v6 because `typescript-eslint` doesn't support v7 yet. The project already compiles with v7.
+- **Prisma v8** - Staying on v7 because v8 removed the generators that `prisma-kysely` depends on. Be careful when updating as the `latest` tag of `prisma` on npm already points to v8.
+- **ioredis v6** - `graphql-redis-subscriptions` only lists v5 as supported. See the `overrides` in `pnpm-workspace.yaml`.
 
 ## License
 

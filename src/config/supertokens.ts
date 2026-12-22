@@ -1,30 +1,14 @@
 import { z } from 'zod';
-import { env } from './environment.js';
+import { requiredInProduction } from './environment.ts';
 
 const SupertokensConfig = z.object({
-  SUPERTOKENS_CONNECTION_URL: z
-    .string()
-    .nonempty()
-    .default(() => (env.isProduction ? '' : 'http://supertokens:3567')),
-  SUPERTOKENS_API_KEY: z
-    .string()
-    .nonempty()
-    .default(() => (env.isProduction ? '' : 'graphql-starter-supertokens-api-key')),
+  SUPERTOKENS_CONNECTION_URL: requiredInProduction('http://localhost:3567'),
+  SUPERTOKENS_API_KEY: requiredInProduction('graphql-starter-supertokens-api-key'),
 
-  SUPERTOKENS_APP_NAME: z
-    .string()
-    .nonempty()
-    .default(() => (env.isProduction ? '' : 'GraphQL Starter')),
-  SUPERTOKENS_API_DOMAIN: z
-    .string()
-    .nonempty()
-    .default(() => (env.isProduction ? '' : 'http://localhost')),
-  SUPERTOKENS_WEBSITE_DOMAIN: z
-    .string()
-    .nonempty()
-    .default(() => (env.isProduction ? '' : 'http://localhost')),
+  SUPERTOKENS_APP_NAME: requiredInProduction('GraphQL Starter'),
+  SUPERTOKENS_API_DOMAIN: requiredInProduction('http://localhost'),
+  SUPERTOKENS_WEBSITE_DOMAIN: requiredInProduction('http://localhost'),
 });
-type SupertokensConfig = z.infer<typeof SupertokensConfig>;
 
 const config = SupertokensConfig.parse(process.env);
 

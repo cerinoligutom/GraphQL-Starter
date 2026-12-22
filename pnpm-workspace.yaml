@@ -1,0 +1,13 @@
+# pnpm no longer reads settings from package.json, they live here instead.
+# https://pnpm.io/settings
+
+# Install scripts are blocked unless explicitly allowed.
+allowBuilds:
+  '@prisma/engines': true # Downloads the migration engine for the current platform
+  '@apollo/protobufjs': false
+  prisma: false
+
+overrides:
+  # It only lists ioredis v5 as supported so it installs its own copy, which has incompatible types with our v6 client.
+  # The few pubsub methods that it uses didn't change in v6.
+  'graphql-redis-subscriptions>ioredis': ^6.0.0

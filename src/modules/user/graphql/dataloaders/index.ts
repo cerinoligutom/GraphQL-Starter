@@ -1,1 +1,1 @@
-export * from './user-by-id.dataloader.js';
+export * from './user-by-id.dataloader.ts';

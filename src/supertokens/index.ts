@@ -1,6 +1,6 @@
-import { superTokensConfig } from '@/config/supertokens.js';
+import { superTokensConfig } from '#config/supertokens.ts';
 import SuperTokens from 'supertokens-node';
-import { SessionRecipe } from './session.recipe.js';
+import { SessionRecipe } from './session.recipe.ts';
 
 SuperTokens.init({
   framework: 'express',

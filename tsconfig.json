@@ -3,30 +3,20 @@
     "target": "ESNext",
     "module": "NodeNext",
     "lib": ["ESNext"],
+    "types": ["node"],
 
-    "outDir": "./build",
-    "rootDir": "./",
+    // Node runs the TypeScript files directly by stripping the types so tsc is only used for type checking.
+    // These options make sure we only write TypeScript that Node can strip.
+    // https://nodejs.org/api/typescript.html#type-stripping
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
 
     "strict": true,
-    "noImplicitAny": true,
-    "strictNullChecks": true,
     "noImplicitReturns": true,
 
-    "baseUrl": ".",
-    "typeRoots": ["./@types", "./node_modules/@types"],
-    "paths": {
-      "@/*": ["./src/*"]
-    },
-
-    "esModuleInterop": true,
-
-    "skipLibCheck": true,
-    "skipDefaultLibCheck": true
+    "skipLibCheck": true
   },
-  "exclude": ["node_modules", "build", "docker-volumes", "gulpfile.js"],
-
-  "ts-node": {
-    "esm": true,
-    "transpileOnly": true
-  }
+  "exclude": ["node_modules", "docker-volumes"]
 }

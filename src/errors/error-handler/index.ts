@@ -1,10 +1,11 @@
-import { InternalServerError } from '../internal-server.error.js';
-import { BaseError } from '../base.error.js';
-import { ErrorHandler } from '@/shared/types/index.js';
-import { DatabaseError } from '../database.error.js';
-import { env } from '@/config/environment.js';
+import { InternalServerError } from '../internal-server.error.ts';
+import { BaseError } from '../base.error.ts';
+import type { ErrorHandler } from '#shared/types';
+import { DatabaseError } from '../database.error.ts';
+import { env } from '#config/environment.ts';
 import { unwrapResolverError } from '@apollo/server/errors';
-import { pgErrorHandler } from './pg.error-handler.js';
+import { httpErrorHandler } from './http.error-handler.ts';
+import { pgErrorHandler } from './pg.error-handler.ts';
 
 /**
  * Handles the error and normalizes it to the application's `BaseError`.
@@ -15,10 +16,8 @@ import { pgErrorHandler } from './pg.error-handler.js';
  * @param unknownError Any instance of the Error class.
  */
 export function handleError(unknownError: Error): BaseError {
-  let error: Error = unknownError;
-
   // Extract the original error from GraphQL Resolver errors.
-  error = unwrapResolverError(unknownError) as Error;
+  let error = unwrapResolverError(unknownError) as Error;
 
   // If it still isn't a known Error, meaning it doesn't inherit BaseError,
   // try our custom error handlers which normalizes 3rd party errors into
@@ -29,7 +28,7 @@ export function handleError(unknownError: Error): BaseError {
     // errors on your custom error handlers. Instead, return "null"
     // so that it gets normalized into our custom InternalServerError
     // class after this step.
-    const errorHandlers: ErrorHandler[] = [pgErrorHandler];
+    const errorHandlers: ErrorHandler[] = [pgErrorHandler, httpErrorHandler];
 
     for (const errorHandler of errorHandlers) {
       const normalizedError = errorHandler(error);
@@ -48,18 +47,26 @@ export function handleError(unknownError: Error): BaseError {
     error = new InternalServerError('An unhandled error has occurred', error);
   }
 
+  // At this point, we're confident it'll be a BaseError so we'll assert it.
+  const baseError = error as BaseError;
+
+  // Log server errors before anything gets obscured below. The stack starts with the error ID which is also
+  // sent to the client as `$errorId` so you can trace the error a client is reporting back to this log.
+  if (baseError.httpStatusCode >= 500) {
+    console.error(baseError.stack);
+  }
+
   // During production, you might want to do something with the error object.
   if (env.isProduction) {
     // Such as obscuring Database Errors on production
-    if (error instanceof DatabaseError) {
-      error.message = 'Oops! Something went wrong in the database.';
-      error.payload = undefined;
+    if (baseError instanceof DatabaseError) {
+      baseError.message = 'Oops! Something went wrong in the database.';
+      baseError.payload = { $errorId: baseError.errorId };
     }
 
     // Not returning the stacktrace
-    error.stack = undefined;
+    baseError.stack = undefined;
   }
 
-  // At this point, we're confident it'll be a BaseError so we'll assert it.
-  return error as BaseError;
+  return baseError;
 }

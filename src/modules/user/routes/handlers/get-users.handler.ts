@@ -1,7 +1,7 @@
-import { RequestHandler } from 'express';
-import { userFactory } from '../../factories/user.factory.js';
-import { ResponseUserFull } from '../../responses/user.response.js';
-import { getUsersUseCase } from '../../use-cases/get-users.use-case.js';
+import type { RequestHandler } from 'express';
+import { userFactory } from '../../factories/user.factory.ts';
+import type { ResponseUserFull } from '../../responses/user.response.ts';
+import { getUsersUseCase } from '../../use-cases/get-users.use-case.ts';
 
 type ResponseBody = {
   data: ResponseUserFull[];

@@ -3,27 +3,43 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
+    init: true
     user: node
     command: pnpm start
     restart: always
     volumes:
       - ./:/usr/src/app
-      # IMPORTANT: If you are using Windows, you might want to uncomment the entry below.
-      # https://jdlm.info/articles/2019/09/06/lessons-building-node-app-docker.html#the-node_modules-volume-trick
-      # - ./docker-volumes/node_modules:/usr/src/app/node_modules # https://stackoverflow.com/a/32785014
+      # IMPORTANT: Keeps the container's `node_modules` separate from the host's.
+      # Some packages install binaries that only work on the OS/CPU they were installed on so these can't be shared
+      # e.g. between macOS (host) and Linux (container).
+      # This has to be a named volume and not a path to a host directory. Docker only copies the `node_modules` from
+      # the image to the former.
+      - node_modules:/usr/src/app/node_modules
     depends_on:
-      - supertokens
-      - db
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      supertokens:
+        condition: service_started
     ports:
       - '8080:8080'
       - '9229:9229'
     tty: true
     environment:
       POSTGRES_CONNECTION_URL: postgresql://postgres:password@db:5432/db
-      REDIS_CONNECTION_URL: redis://redis
+      REDIS_CONNECTION_URL: redis://redis:6379
+      SUPERTOKENS_CONNECTION_URL: http://supertokens:3567
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/api/v1/maintenance/health-check']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+      start_interval: 1s
 
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     user: root
     restart: always
     ports:
@@ -32,9 +48,16 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_DB: db
     volumes:
-      - ./docker-volumes/postgres:/var/lib/postgresql/data
+      # As of v18, the data is stored in a subdirectory named after the major version. e.g. `/var/lib/postgresql/18/docker`
+      - ./docker-volumes/postgres:/var/lib/postgresql
+    healthcheck:
+      # Connects through TCP because the temporary server that runs during initialization only listens to a unix socket.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d db']
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
-  # https://www.pgadmin.org/docs/pgadmin4/6.5/container_deployment.html
+  # https://www.pgadmin.org/docs/pgadmin4/latest/container_deployment.html
   pgadmin:
     image: dpage/pgadmin4:latest
     user: root
@@ -48,7 +71,7 @@ services:
       - ./docker-volumes/pgadmin:/var/lib/pgadmin
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     user: root
     restart: always
     ports:
@@ -57,7 +80,7 @@ services:
       - ./docker-volumes/redis:/data
 
   redis-commander:
-    image: rediscommander/redis-commander:latest
+    image: ghcr.io/joeferner/redis-commander:latest
     user: root
     restart: always
     ports:
@@ -66,9 +89,12 @@ services:
       - REDIS_HOSTS=local:redis:6379
 
   supertokens:
-    image: supertokens/supertokens-postgresql:9.0
+    image: supertokens/supertokens-postgresql:12.6
     user: root
     restart: always
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       # IMPORTANT:
       # Make sure to adjust this accordingly if you plan to test
@@ -82,3 +108,6 @@ services:
       API_KEYS: 'graphql-starter-supertokens-api-key'
     ports:
       - '3567:3567'
+
+volumes:
+  node_modules:

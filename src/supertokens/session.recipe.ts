@@ -1,5 +1,5 @@
 import Session from 'supertokens-node/recipe/session/index.js';
-import { UnauthenticatedError, UnauthorizedError } from '@/errors/index.js';
+import { UnauthenticatedError, UnauthorizedError } from '#errors';
 
 export const SessionRecipe = Session.init({
   errorHandlers: {

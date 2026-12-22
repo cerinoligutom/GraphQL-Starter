@@ -11,9 +11,8 @@ on:
       - '**/README.md'
 
 env:
-  # https://typicode.github.io/husky/#/?id=with-env-variables
+  # https://typicode.github.io/husky/how-to.html#ci-server-and-docker
   HUSKY: '0'
-  IMAGE_NAME: $(echo 'console.log("${{ github.repository }}".toLowerCase())' | node -)
 
 jobs:
   build-source-code:
@@ -21,24 +20,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+      # Uses the version set in the `packageManager` field of package.json
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        uses: pnpm/action-setup@v6
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 26
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Generate GraphQL types
+        run: pnpm generate:gql-types
+
       - name: Run linter
         run: pnpm lint
 
-      - name: Build project
-        run: pnpm build
+      - name: Check types
+        run: pnpm tsc-check
 
   build-docker-image:
     name: Build Docker Image
@@ -46,7 +47,18 @@ jobs:
     if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Build Docker Image
-        run: docker build -f Dockerfile -t ${{ env.IMAGE_NAME }}:build .
+        run: docker build -f Dockerfile -t graphql-starter:build .
+
+      # The container writes the generated GraphQL types into `src` as the `node` user (UID 1000), but the files here
+      # belong to the runner's user (UID 1001).
+      - name: Let the container write to the source directory
+        run: chmod -R a+rwX src
+      # Makes sure that the app can still be started from a fresh clone by just following the README.
+      - name: Start development environment
+        run: docker compose up --build --wait api
+      - name: Print logs
+        if: failure()
+        run: docker compose logs

@@ -1,7 +1,8 @@
-import { GQL_User } from '@/generated/graphql/index.js';
-import { ResponseUserFull, ResponseUserFullSchema, ResponseUserSimple, ResponseUserSimpleSchema } from '../responses/user.response.js';
-import { Selectable } from 'kysely';
-import { User } from '@/db/types.js';
+import type { GQL_User } from '#generated/graphql';
+import type { ResponseUserFull, ResponseUserSimple } from '../responses/user.response.ts';
+import { ResponseUserFullSchema, ResponseUserSimpleSchema } from '../responses/user.response.ts';
+import type { Selectable } from 'kysely';
+import type { User } from '#db/types.ts';
 
 // We need this factory function mainly for type safety and assuring
 // that if there are any graphql schema changes, we only need to modify

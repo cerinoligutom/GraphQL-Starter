@@ -1,11 +1,11 @@
-import { checkAuthentication } from '@/modules/auth/helpers/check-authentication.js';
-import type { IContext } from '@/shared/interfaces/index.js';
+import { checkAuthentication } from '#modules/auth/helpers/check-authentication.ts';
+import type { IContext } from '#shared/interfaces';
 import { z } from 'zod';
-import { userService } from '../services/user.service.js';
-import { Selectable } from 'kysely';
-import type { User } from '@/db/types.js';
-import { UserSchema } from '@/db/schema/index.js';
-import { createSchemaValidator } from '@/utils/index.js';
+import { userService } from '../services/user.service.ts';
+import type { Selectable } from 'kysely';
+import type { User } from '#db/types.ts';
+import { UserSchema } from '#db/schema';
+import { createSchemaValidator } from '#utils';
 
 const dtoSchema = z.object({
   userId: UserSchema.shape.id,

@@ -23,9 +23,10 @@
     "tsc-check": "tsc --noEmit",
     "generate:gql-types": "graphql-codegen",
     "generate:db-types": "node scripts/generate-db-types.ts && prettier --write src/db/types.ts",
-    "db:migrate": "prisma generate && prisma migrate dev",
-    "db:reset": "prisma migrate reset && prisma db seed",
-    "db:seed": "prisma db seed"
+    "db:create-migration": "node scripts/create-migration.ts",
+    "db:migrate": "node src/db/migrate.ts && pnpm generate:db-types",
+    "db:reset": "node scripts/reset-db.ts && pnpm db:migrate && pnpm db:seed",
+    "db:seed": "node scripts/seed-db.ts"
   },
   "dependencies": {
     "@apollo/server": "6.0.1",

@@ -5,7 +5,7 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
-    seed: 'node prisma/seed.ts',
+    seed: 'node scripts/seed-db.ts',
   },
   datasource: {
     url: env.POSTGRES_CONNECTION_URL,

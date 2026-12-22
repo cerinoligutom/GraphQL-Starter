@@ -52,6 +52,10 @@ jobs:
       - name: Build Docker Image
         run: docker build -f Dockerfile -t graphql-starter:build .
 
+      # The container writes the generated GraphQL types into `src` as the `node` user (UID 1000), but the files here
+      # belong to the runner's user (UID 1001).
+      - name: Let the container write to the source directory
+        run: chmod -R a+rwX src
       # Makes sure that the app can still be started from a fresh clone by just following the README.
       - name: Start development environment
         run: docker compose up --build --wait api

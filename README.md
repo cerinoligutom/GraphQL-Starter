@@ -46,8 +46,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - GraphQL Subscription example
 - Dockerized containers for both development and production
   - Multi-stage build for production
-- Kysely for query building
-- Prisma for database migrations and seeding
+- Kysely for query building and database migrations
 
 ### Important notes
 
@@ -55,7 +54,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 
 ## Setup
 
-![architecture](https://user-images.githubusercontent.com/6721822/232209335-d9cd5b7d-a6da-4f75-9a44-f4e56848b880.png)
+![architecture](./diagrams.drawio.svg)
 
 If the nature of your app isn't CRUDy (for a lack of a better word), you probably need domain models and a good amount of layering + mappers. Here's a [good article on the topic](https://blog.ploeh.dk/2012/02/09/IsLayeringWorththeMapping/). Otherwise, proceed.
 
@@ -156,7 +155,9 @@ If first time setting up:
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **src/config**/\*                                     | Any app level environment configs should go here.                                           |
 | **src/db**/schema/index.ts                            | Zod Database schemas goes here.                                                             |
-| **src/db**/types.ts                                   | Generated types by `prisma-kysely`.                                                         |
+| **src/db**/types.ts                                   | Types generated from the database. Updated by `pnpm db:migrate`.                            |
+| **src/db**/migrations/\*                              | Database migrations.                                                                        |
+| **src/db**/migrate.ts                                 | Runs the database migrations. Used in both development and production.                      |
 | **src/errors**/`<error-name>`.error.ts                | Custom Errors.                                                                              |
 | **src/generated**/\*\*/\*.ts                          | Generated files.                                                                            |
 | **src/graphql**/scalars/`<scalar-name>`.scalar.ts     | Custom Scalars and their resolvers.                                                         |
@@ -183,7 +184,7 @@ If first time setting up:
 | Dockerfile.dev                                        | `Development` Docker config file used by `docker-compose`.                                  |
 | eslint.config.js                                      | Linter rules are defined here.                                                              |
 | pnpm-workspace.yaml                                   | pnpm settings. e.g. which dependencies are allowed to run install scripts.                  |
-| prisma.config.ts                                      | Prisma config. Database connection and seed command.                                        |
+| scripts/\*                                            | Commands used only during development. See `scripts` in `package.json`.                     |
 | scripts/watch-graphql.ts                              | Regenerates the GraphQL types when a `.graphql` file changes. Part of `pnpm start`.         |
 | tsconfig.json                                         | Contains typescript config for this project.                                                |
 
@@ -233,17 +234,25 @@ See files inside `src/config/*` that uses `process.env`. Those are the environme
 
 ## Recommended Workflow
 
-### Update your database models in the Prisma Schema
+### Create a database migration
 
-If your feature requires modifications to the database, update the Prisma Schema accordingly then run `pnpm db:migrate`.
+If your feature requires modifications to the database, create a migration:
 
-This runs `prisma migrate dev`. See [docs](https://www.prisma.io/docs/concepts/components/prisma-migrate/migrate-development-production) if you're unfamiliar with this command.
+```bash
+pnpm db:create-migration create_pets_table
+```
 
-Since we have `prisma-kysely` configured, this also generates the corresponding typescript types for your database models which are usable with Kysely right away for your database queries.
+This creates a file in `src/db/migrations`. Write your changes in there. See the existing migrations for examples and the [Kysely docs](https://kysely.dev/docs/migrations) if you're unfamiliar with it. Then run it with:
+
+```bash
+pnpm db:migrate
+```
+
+This also generates the corresponding typescript types for your tables which are usable with Kysely right away for your database queries.
 
 ### (Optional) Update the seed script
 
-If you want to seed data, update the seed file at `prisma/seed.ts` accordingly.
+If you want to seed data, update the seed file at `scripts/seed-db.ts` accordingly.
 
 ### Create/Update the corresponding Zod schema for your database model
 
@@ -330,7 +339,7 @@ This is also true to scalars at `src/graphql/scalars`.
 
 ## Database Migrations and Seeding
 
-Migrations and Seeding is handled by Prisma. Refer to [docs](https://www.prisma.io/docs/guides/migrate/developing-with-prisma-migrate) on how to work with this.
+Migrations are handled by Kysely. Refer to the [docs](https://kysely.dev/docs/migrations) on how to work with this.
 
 You can run the commands below either from the host or inside the container. For the latter, prefix them with `docker compose exec api`. For example:
 
@@ -338,13 +347,27 @@ You can run the commands below either from the host or inside the container. For
 docker compose exec api pnpm db:migrate
 ```
 
-### To create a migration and/or run migrations
+### To create a migration
+
+```bash
+pnpm db:create-migration <name_of_the_migration>
+```
+
+This creates an empty migration in `src/db/migrations`. There's no schema file to compare against, so you write the changes yourself.
+
+### To run migrations
 
 ```bash
 pnpm db:migrate
 ```
 
-This will run database migrations and update the generated types in `src/db/types.ts`. If there are changes in the Prisma Schema before you run this command, it will create a migration file and you will be prompted for a name for the migration. Make sure to double check the output.
+This will run the migrations that haven't been run yet and update the generated types in `src/db/types.ts`. If a migration fails, none of them are applied.
+
+Some things to keep in mind:
+
+- Editing a migration that has already been applied does nothing. While you're still working on it, run `pnpm db:reset` to start over. If others already ran it, create a new migration instead.
+- Migrations run in alphabetical order of their file names and new ones have to come last. If a migration with a later timestamp got merged before yours, rename your file.
+- If you see a "corrupted migrations" error after switching branches, your database has a migration that the current branch doesn't. Run `pnpm db:reset`.
 
 **Important:** If you're not using Docker to run this app, you need to configure the connection strings of the database servers (e.g. Redis, PostgreSQL) via the environment variables.
 
@@ -356,7 +379,7 @@ pnpm db:seed
 
 **Important:** Make sure to write idempotent seed scripts!
 
-To reset the database then seed it:
+To delete everything in the database, run all migrations again then seed it:
 
 ```bash
 pnpm db:reset
@@ -443,6 +466,20 @@ For example:
 Read more on the SuperTokens [docs based on your infrastructure](https://supertokens.com/docs/session/quick-setup/core/with-docker).
 
 Make sure to configure the [database setup](https://supertokens.com/docs/session/quick-setup/database-setup/postgresql).
+
+**Important:** SuperTokens creates its tables in the `public` schema by default. If it shares a database with your app, set `POSTGRESQL_TABLE_SCHEMA` like in `docker-compose.yml` to keep them separate.
+
+### **Database Migrations**
+
+Run the migrations before you start the new version of your app. They're already included in the production image and need the same environment variables as the app:
+
+```bash
+docker run --rm --env-file <env_file> graphql-starter:latest node src/db/migrate.ts
+```
+
+If you're not using Docker, run `node src/db/migrate.ts` on your server instead.
+
+You can run this on every deployment. If there's nothing to migrate, it does nothing. If a migration fails, none of them are applied and it exits with an error so you can stop the deployment.
 
 ### **Node App**
 
@@ -558,7 +595,6 @@ If something is unclear, confusing, or needs to be refactored, please let me kno
 It might not look good to list it here but I think it's important for you to be aware of the issues currently being worked on (and hopefully get a fix from their respective authors/maintainers soon) as you'd still end up with these issues if you were to implement these yourself and use the same dependencies.
 
 - **TypeScript v7** - Staying on v6 because `typescript-eslint` doesn't support v7 yet. The project already compiles with v7.
-- **Prisma v8** - Staying on v7 because v8 removed the generators that `prisma-kysely` depends on. Be careful when updating as the `latest` tag of `prisma` on npm already points to v8.
 - **ioredis v6** - `graphql-redis-subscriptions` only lists v5 as supported. See the `overrides` in `pnpm-workspace.yaml`.
 
 ## License

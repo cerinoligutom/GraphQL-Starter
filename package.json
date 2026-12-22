@@ -22,9 +22,11 @@
     "test": "echo \"No test specified\" && exit 0",
     "tsc-check": "tsc --noEmit",
     "generate:gql-types": "graphql-codegen",
-    "db:migrate": "prisma generate && prisma migrate dev",
-    "db:reset": "prisma migrate reset && prisma db seed",
-    "db:seed": "prisma db seed"
+    "generate:db-types": "node scripts/generate-db-types.ts && prettier --write src/db/types.ts",
+    "db:create-migration": "node scripts/create-migration.ts",
+    "db:migrate": "node src/db/migrate.ts && pnpm generate:db-types",
+    "db:reset": "node scripts/reset-db.ts && pnpm db:migrate && pnpm db:seed",
+    "db:seed": "node scripts/seed-db.ts"
   },
   "dependencies": {
     "@apollo/server": "6.0.1",
@@ -67,10 +69,9 @@
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "husky": "9.1.7",
+    "kysely-codegen": "0.20.0",
     "lint-staged": "17.7.1",
     "prettier": "3.10.3",
-    "prisma": "7.10.1",
-    "prisma-kysely": "3.2.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
   }

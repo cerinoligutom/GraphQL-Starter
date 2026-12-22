@@ -42,7 +42,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['src/**/*.error.ts', 'src/**/*.handler.ts', 'src/**/*.factory.ts'],
+    files: ['src/**/*.error.ts', 'src/**/*.handler.ts', 'src/**/*.factory.ts', 'src/db/migrations/*.ts'],
 
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',

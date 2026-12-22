@@ -100,6 +100,11 @@ services:
       # Make sure to adjust this accordingly if you plan to test
       # other than the local database
       POSTGRESQL_CONNECTION_URI: 'postgresql://postgres:password@db:5432/db'
+
+      # IMPORTANT:
+      # SuperTokens manages its own tables. By default, it creates them in the "public" schema together with ours.
+      # Keep them in a separate schema, also when self-hosting. Otherwise, `pnpm db:reset` deletes them
+      # and `pnpm db:migrate` generates types for them.
       POSTGRESQL_TABLE_SCHEMA: 'supertokens'
 
       # IMPORTANT:

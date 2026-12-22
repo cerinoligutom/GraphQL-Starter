@@ -14,9 +14,11 @@
     "maxsize",
     "nginx",
     "npmrc",
+    "oxfmt",
+    "oxfmtrc",
+    "oxlint",
     "pgsql",
     "postgresql",
-    "prettierrc",
     "printf",
     "pubsub",
     "rediscommander",
@@ -29,6 +31,7 @@
     "unauthorised",
     "unopinionated"
   ],
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.preferences.importModuleSpecifier": "non-relative",
   "typescript.preferences.preferTypeOnlyAutoImports": true

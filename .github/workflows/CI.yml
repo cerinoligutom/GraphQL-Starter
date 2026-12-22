@@ -38,6 +38,9 @@ jobs:
       - name: Run linter
         run: pnpm lint
 
+      - name: Check formatting
+        run: pnpm format --check
+
       - name: Check types
         run: pnpm tsc-check
 

@@ -1,12 +1,12 @@
-import { db } from '@/db/index.js';
-import { UserSchema } from '@/db/schema/index.js';
-import { User } from '@/db/types.js';
-import { BadInputError, InternalServerError } from '@/errors/index.js';
-import { IContext } from '@/shared/interfaces/index.js';
-import { bcryptUtil, createSchemaValidator } from '@/utils/index.js';
-import { Selectable } from 'kysely';
+import { db } from '#db';
+import { UserSchema } from '#db/schema';
+import type { User } from '#db/types.ts';
+import { BadInputError, InternalServerError } from '#errors';
+import type { IContext } from '#shared/interfaces';
+import { bcryptUtil, createSchemaValidator } from '#utils';
+import type { Selectable } from 'kysely';
 import { z } from 'zod';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 
 const dtoSchema = z.object({
   firstName: UserSchema.shape.firstName,
@@ -34,7 +34,7 @@ export async function registerUseCase(dto: RegisterDTO, ctx: IContext): Promise<
   const user = await db
     .insertInto('users')
     .values({
-      id: uuidv4(),
+      id: randomUUID(),
       firstName,
       middleName,
       lastName,

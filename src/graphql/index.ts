@@ -1,16 +1,20 @@
-import { Express } from 'express';
-import { ApolloServer, BaseContext } from '@apollo/server';
-import { expressMiddleware } from '@apollo/server/express4';
-import depthLimit from 'graphql-depth-limit';
-import { initializeSchema } from './schema.js';
-import { env } from '@/config/environment.js';
-import { initLoaders } from './init-loaders.js';
-import { handleError } from '@/errors/index.js';
-import type { Server } from 'http';
-import { IContext } from '@/shared/interfaces/index.js';
-import Session, { SessionInformation } from 'supertokens-node/recipe/session/index.js';
+import type { Express } from 'express';
+import type { BaseContext } from '@apollo/server';
+import { ApolloServer } from '@apollo/server';
+import { ApolloServerErrorCode, unwrapResolverError } from '@apollo/server/errors';
+import { expressMiddleware } from '@as-integrations/express5';
+import { depthLimit } from '@graphile/depth-limit';
+import { GraphQLError } from 'graphql';
+import { initializeSchema } from './schema.ts';
+import { env } from '#config/environment.ts';
+import { initLoaders } from './init-loaders.ts';
+import { handleError } from '#errors';
+import type { Server } from 'node:http';
+import type { IContext } from '#shared/interfaces';
+import type { SessionInformation } from 'supertokens-node/recipe/session/index.js';
+import Session from 'supertokens-node/recipe/session/index.js';
 import { WebSocketServer } from 'ws';
-import { useServer } from 'graphql-ws/lib/use/ws';
+import { useServer } from 'graphql-ws/use/ws';
 import {
   ApolloServerPluginLandingPageLocalDefault,
   ApolloServerPluginLandingPageProductionDefault,
@@ -34,7 +38,7 @@ interface IGraphQLSubscriptionConnectionParams {
   sessionHandle?: string;
 }
 
-export const initApolloGraphqlServer = async (app: Express, httpServer: Server): Promise<void> => {
+export const initApolloGraphqlServer = async (app: Express, httpServer: Server): Promise<ApolloServer<IGraphQLContext>> => {
   const GRAPHQL_PATH = '/graphql';
   const schema = await initializeSchema();
 
@@ -58,7 +62,9 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
         if (connectionParams.sessionHandle) {
           const sessionHandle = connectionParams.sessionHandle as string;
 
-          const sessionInformation: SessionInformation | undefined = await Session.getSessionInformation(sessionHandle).catch();
+          const sessionInformation: SessionInformation | undefined = await Session.getSessionInformation(sessionHandle).catch(
+            () => undefined,
+          );
 
           userId = sessionInformation?.userId ?? null;
         }
@@ -95,6 +101,15 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
     introspection: !env.isProduction,
 
     formatError: (gqlFormattedError, error) => {
+      // Errors raised by GraphQL itself because of a bad request (e.g. syntax, validation, invalid variables)
+      // already have the proper error code so there's no need to normalize them.
+      if (
+        unwrapResolverError(error) instanceof GraphQLError &&
+        gqlFormattedError.extensions?.code !== ApolloServerErrorCode.INTERNAL_SERVER_ERROR
+      ) {
+        return gqlFormattedError;
+      }
+
       const err = handleError(error as Error);
 
       return {
@@ -107,7 +122,9 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
         },
       };
     },
-    validationRules: [depthLimit(10)],
+    // By default, this also limits nested lists and fields that reference themselves. e.g. friends of friends of friends.
+    // https://github.com/graphile/depth-limit#options
+    validationRules: [depthLimit({ maxDepth: 10 })],
     plugins: [
       // Proper shutdown for the HTTP Server.
       ApolloServerPluginDrainHttpServer({ httpServer }),
@@ -127,9 +144,8 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
         : ApolloServerPluginLandingPageLocalDefault({ includeCookies: true }),
     ],
 
-    // Regression issue. Should be addressed in v5.
-    // https://www.apollographql.com/docs/apollo-server/migration/#appropriate-400-status-codes
-    status400ForVariableCoercionErrors: true,
+    // We're handling these ourselves in `src/app.ts` because there are other connections to clean up.
+    stopOnTerminationSignals: false,
   });
   await apolloServer.start();
 
@@ -150,4 +166,6 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
       },
     }),
   );
+
+  return apolloServer;
 };

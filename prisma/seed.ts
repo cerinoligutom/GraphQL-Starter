@@ -1,7 +1,7 @@
-import { db } from '@/db/index.js';
-import { SystemRoleID } from '@/shared/constants/index.js';
-import { bcryptUtil } from '@/utils/index.js';
-import { v4 as uuidv4 } from 'uuid';
+import { db } from '#db';
+import { SystemRoleID } from '#shared/constants';
+import { bcryptUtil } from '#utils';
+import { randomUUID } from 'node:crypto';
 
 async function seed() {
   // Follow https://github.com/kysely-org/kysely/issues/257 for fine-grained transaction API.
@@ -30,7 +30,7 @@ async function seed() {
       const superadmin = await trx
         .insertInto('users')
         .values({
-          id: uuidv4(),
+          id: randomUUID(),
           email: 'superadmin@app.com',
           hashedPassword: await bcryptUtil.generateHash('password'),
           firstName: 'Superadmin',

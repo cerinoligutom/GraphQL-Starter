@@ -1,22 +1,14 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-import { BadInputError } from '@/errors/bad-input.error.js';
-import { ZodError, ZodSchema } from 'zod';
-
-function assertIsZodError<T = any>(err: any): asserts err is ZodError<T> {
-  if (!(err instanceof ZodError)) {
-    throw err;
-  }
-}
+import { z } from 'zod';
+import { BadInputError } from '#errors/bad-input.error.ts';
 
 export const createSchemaValidator =
-  (schema: ZodSchema) =>
-  async <T extends Record<string, any>>(data: T): Promise<T> => {
-    try {
-      return schema.parse(data);
-    } catch (err) {
-      assertIsZodError(err);
+  <Schema extends z.ZodType>(schema: Schema) =>
+  async (data: unknown): Promise<z.output<Schema>> => {
+    const result = await schema.safeParseAsync(data);
 
-      throw new BadInputError(err.flatten().fieldErrors);
+    if (!result.success) {
+      throw new BadInputError(z.flattenError(result.error).fieldErrors);
     }
+
+    return result.data;
   };

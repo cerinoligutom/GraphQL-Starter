@@ -1,2 +1,2 @@
-export * from './DateTime.scalar.js';
-export * from './JSON.scalar.js';
+export * from './DateTime.scalar.ts';
+export * from './JSON.scalar.ts';

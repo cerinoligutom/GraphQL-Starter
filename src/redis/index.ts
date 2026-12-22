@@ -1,5 +1,5 @@
 import { Redis } from 'ioredis';
-import { env } from '@/config/environment.js';
+import { env } from '#config/environment.ts';
 
 const redisClients: Redis[] = [];
 export async function disconnectRedisClients() {

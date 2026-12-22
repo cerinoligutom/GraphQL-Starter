@@ -1,6 +1,6 @@
-import { GQL_QueryResolvers } from '@/generated/graphql/index.js';
-import { userFactory } from '../../factories/user.factory.js';
-import { getUsersUseCase } from '../../use-cases/get-users.use-case.js';
+import type { GQL_QueryResolvers } from '#generated/graphql';
+import { userFactory } from '../../factories/user.factory.ts';
+import { getUsersUseCase } from '../../use-cases/get-users.use-case.ts';
 
 export const usersResolver: GQL_QueryResolvers['users'] = async (root, args, ctx) => {
   const result = await getUsersUseCase(

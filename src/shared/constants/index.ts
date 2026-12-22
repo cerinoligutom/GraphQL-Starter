@@ -1,2 +1,2 @@
-export * from './sort-direction.enum.js';
-export * from './system-role-id.enum.js';
+export * from './sort-direction.enum.ts';
+export * from './system-role-id.enum.ts';

@@ -1,12 +1,12 @@
-import { InternalServerError, UnauthenticatedError } from '@/errors/index.js';
-import { IContext } from '@/shared/interfaces/index.js';
-import { bcryptUtil, createSchemaValidator } from '@/utils/index.js';
+import { InternalServerError, UnauthenticatedError } from '#errors';
+import type { IContext } from '#shared/interfaces';
+import { bcryptUtil, createSchemaValidator } from '#utils';
 import { z } from 'zod';
 import Session from 'supertokens-node/recipe/session/index.js';
-import { UserSchema } from '@/db/schema/index.js';
-import { db } from '@/db/index.js';
-import { Selectable } from 'kysely';
-import { User } from '@/db/types.js';
+import { UserSchema } from '#db/schema';
+import { db } from '#db';
+import type { Selectable } from 'kysely';
+import type { User } from '#db/types.ts';
 import supertokens from 'supertokens-node';
 
 const dtoSchema = z.object({

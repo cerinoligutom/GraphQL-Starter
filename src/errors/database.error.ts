@@ -1,6 +1,7 @@
-import { BaseError, IBaseErrorConstructorArgs } from './base.error.js';
+import type { IBaseErrorConstructorArgs } from './base.error.ts';
+import { BaseError } from './base.error.ts';
 
-interface IDatabaseErrorConstructorArgs extends Omit<IBaseErrorConstructorArgs, 'errorCodename'> {}
+type IDatabaseErrorConstructorArgs = Omit<IBaseErrorConstructorArgs, 'errorCodename'>;
 
 export class DatabaseError extends BaseError {
   constructor(args: IDatabaseErrorConstructorArgs) {

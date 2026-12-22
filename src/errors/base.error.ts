@@ -1,4 +1,4 @@
-import { v4 as uuidV4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 
 interface IDefaultPayload {
   $errorId: string;
@@ -47,7 +47,7 @@ export class BaseError extends Error {
     super(args.message);
 
     // For tracing on backend logs
-    this.errorId = uuidV4();
+    this.errorId = randomUUID();
 
     this.errorCodename = args.errorCodename;
     this.httpStatusCode = args.httpStatusCode;

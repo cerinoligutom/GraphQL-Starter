@@ -3,9 +3,9 @@
 import { mergeResolvers, mergeTypeDefs } from '@graphql-tools/merge';
 import { loadFiles } from '@graphql-tools/load-files';
 import { makeExecutableSchema } from '@graphql-tools/schema';
-import * as scalars from './scalars/index.js';
-import * as enums from './enums/index.js';
-import { GraphQLSchema } from 'graphql';
+import * as scalars from '#graphql/scalars';
+import * as enums from '#graphql/enums';
+import type { GraphQLSchema } from 'graphql';
 
 const getTypeDefs = async () => {
   return loadFiles('src/modules/**/*.graphql');

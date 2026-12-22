@@ -1,11 +1,11 @@
-import { GQL_Resolvers } from '@/generated/graphql/index.js';
-import { _dummyResolver as _dummyQueryResolver } from './_dummy.query.js';
-import { _dummyResolver as _dummyMutationResolver } from './_dummy.mutation.js';
-import { _dummyResolver as _dummySubscriptionResolver } from './_dummy.subscription.js';
-import { nodeInterfaceResolveType } from './node.interface.js';
-import { _dateResolver } from './_date.query.js';
-import { _datetimeResolver } from './_datetime.query.js';
-import { _timeResolver } from './_time.query.js';
+import type { GQL_Resolvers } from '#generated/graphql';
+import { _dummyResolver as _dummyQueryResolver } from './_dummy.query.ts';
+import { _dummyResolver as _dummyMutationResolver } from './_dummy.mutation.ts';
+import { _dummyResolver as _dummySubscriptionResolver } from './_dummy.subscription.ts';
+import { nodeInterfaceResolveType } from './node.interface.ts';
+import { _dateResolver } from './_date.query.ts';
+import { _datetimeResolver } from './_datetime.query.ts';
+import { _timeResolver } from './_time.query.ts';
 
 const resolvers: GQL_Resolvers = {
   Node: {

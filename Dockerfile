@@ -1,57 +1,35 @@
-# Declare a Docker build-time variable
-ARG NODE_IMAGE_VERSION=20-alpine
+# https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md
 
-### Builder Stage ###
-
-FROM node:${NODE_IMAGE_VERSION} as builder
-
-WORKDIR /usr/src/app
-
-RUN npm install -g pnpm
-
-COPY .husky/install.mjs .husky/install.mjs
-COPY package.json ./
-COPY pnpm-lock.yaml ./
-COPY patches ./patches
-RUN ls -al
-RUN pnpm install --frozen-lockfile
-
-# Copy files from host to container then list it
-COPY ./ ./
-RUN ls -al
-
-# Build project
-RUN pnpm build:prod
-
-# List files under build directory for reference
-RUN ls -al build
-
-### Final Stage ###
-
-FROM node:${NODE_IMAGE_VERSION} as app
+FROM node:26-alpine AS base
 
 ENV NODE_ENV=production
 
-EXPOSE 8080
-
 WORKDIR /usr/src/app
 
-# Copy the necessary files from the builder stage to this stage
+### Dependencies Stage ###
+
+FROM base AS dependencies
+
+# The exact version is dictated by the `packageManager` field in package.json. pnpm switches to it by itself.
+RUN npm install -g pnpm@12
+
 COPY .husky/install.mjs .husky/install.mjs
-COPY --chown=node:node --from=builder /usr/src/app/build .
-
-RUN npm install -g pnpm
-
-COPY pnpm-lock.yaml ./
-COPY patches ./patches
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Install production dependencies only
 RUN pnpm install --frozen-lockfile --prod
 
-# List the final directory for reference
-RUN ls -al
-RUN ls ./src -al
+### Final Stage ###
+
+FROM base AS app
+
+EXPOSE 8080
+
+# There's no build step. Node runs the TypeScript files directly.
+COPY --from=dependencies /usr/src/app/node_modules ./node_modules
+COPY package.json ./
+COPY src ./src
 
 # https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md#non-root-user
 USER node
 
-CMD ["node", "./src/app.js"]
+CMD ["node", "src/app.ts"]

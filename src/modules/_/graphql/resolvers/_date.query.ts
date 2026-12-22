@@ -1,4 +1,4 @@
-import { GQL_QueryResolvers } from '@/generated/graphql/index.js';
+import type { GQL_QueryResolvers } from '#generated/graphql';
 
 export const _dateResolver: GQL_QueryResolvers['_date'] = async (_, { input }) => {
   console.info('date:', input);

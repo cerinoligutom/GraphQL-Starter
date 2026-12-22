@@ -1,23 +1,23 @@
-import { env } from '@/config/environment.js';
+import { env } from '#config/environment.ts';
 
 import { verifySession } from 'supertokens-node/recipe/session/framework/express/index.js';
 import { middleware as superTokensMiddleware, errorHandler as superTokensErrorHandler } from 'supertokens-node/framework/express/index.js';
-import '@/supertokens/index.js';
+import '#supertokens';
 
-import { errorMiddleware, corsMiddleware, createContextMiddleware } from '@/middlewares/index.js';
-import { initApolloGraphqlServer } from '@/graphql/index.js';
+import { errorMiddleware, corsMiddleware, createContextMiddleware } from '#middlewares';
+import { initApolloGraphqlServer } from '#graphql';
 
 import helmet from 'helmet';
-import express, { Router } from 'express';
+import type { Router } from 'express';
+import express from 'express';
 import cookieParser from 'cookie-parser';
-import http from 'http';
-import { createTerminus } from '@godaddy/terminus';
+import http from 'node:http';
 
-import { maintenanceRouter } from '@/modules/maintenance/routes/index.js';
-import { authRouter } from '@/modules/auth/routes/index.js';
-import { userRouter } from '@/modules/user/routes/index.js';
-import { db } from '@/db/index.js';
-import { disconnectRedisClients } from '@/redis/index.js';
+import { maintenanceRouter } from '#modules/maintenance/routes';
+import { authRouter } from '#modules/auth/routes';
+import { userRouter } from '#modules/user/routes';
+import { db } from '#db';
+import { disconnectRedisClients } from '#redis';
 
 const app = express();
 
@@ -57,15 +57,19 @@ const app = express();
 
   const httpServer = http.createServer(app);
 
-  await initApolloGraphqlServer(app, httpServer);
+  const apolloServer = await initApolloGraphqlServer(app, httpServer);
 
-  createTerminus(httpServer, {
-    async onSignal() {
-      console.info('server is starting cleanup');
+  const shutdown = async (signal: NodeJS.Signals) => {
+    console.info(`${signal} received, server is starting cleanup`);
 
-      return Promise.all([await db.destroy(), await disconnectRedisClients()]);
-    },
-  });
+    // This also gracefully closes the HTTP and WebSocket servers. See the drain plugins in `src/graphql/index.ts`.
+    await apolloServer.stop();
+    await Promise.all([db.destroy(), disconnectRedisClients()]);
+
+    process.exit(0);
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 
   httpServer.listen(env.PORT, () => {
     console.info(`Server is now up @ ${env.PORT}`);

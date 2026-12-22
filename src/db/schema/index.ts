@@ -1,21 +1,21 @@
 import { z } from 'zod';
 
-const createdAt = z.string().datetime();
-const updatedAt = z.string().datetime();
+const createdAt = z.iso.datetime();
+const updatedAt = z.iso.datetime();
 
-export const UserSchema = z
-  .object({
-    id: z.string().uuid(),
-    firstName: z.string(),
-    middleName: z.string().nullable().optional(),
-    lastName: z.string(),
-    email: z.string().email(),
-    password: z.string(),
-  })
-  .merge(z.object({ createdAt, updatedAt }));
+export const UserSchema = z.object({
+  id: z.uuid(),
+  firstName: z.string(),
+  middleName: z.string().nullable().optional(),
+  lastName: z.string(),
+  email: z.email(),
+  password: z.string(),
+  createdAt,
+  updatedAt,
+});
 
 export const SystemRoleSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string(),
   description: z.string().nullable().optional(),
 });

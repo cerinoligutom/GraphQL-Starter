@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-import { GQL_SubscriptionResolvers, GQL_DummySubscriptionPayload } from '@/generated/graphql/index.js';
-import { IGraphQLSubscriptionContext } from '@/graphql/index.js';
-import { dummyPubSub } from '../pubsub/index.js';
+import type { GQL_SubscriptionResolvers, GQL_DummySubscriptionPayload } from '#generated/graphql';
+import type { IGraphQLSubscriptionContext } from '#graphql';
+import { dummyPubSub } from '#modules/_/graphql/pubsub';
 
 export const _dummyResolver: GQL_SubscriptionResolvers['_dummy'] = {
   resolve: (value: GQL_DummySubscriptionPayload, args: unknown, ctx: IGraphQLSubscriptionContext) => {
@@ -35,11 +35,11 @@ export const _dummyResolver: GQL_SubscriptionResolvers['_dummy'] = {
     // Normally, the "pubsub" will be used in the business logic layer (e.g. use cases, services)
     // to notify subscribers that something happened.
     // That would then mean the implementation here would typically be simply
-    // returning the "pubsub.asyncIterator(<trigger>)" unless you have other
+    // returning the "pubsub.asyncIterableIterator(<trigger>)" unless you have other
     // things that needs to be done when this resolver is hit.
     startTicker();
 
-    return dummyPubSub.asyncIterator(dummyPubSub.Trigger.DUMMY_EVENT);
+    return dummyPubSub.asyncIterableIterator(dummyPubSub.Trigger.DUMMY_EVENT);
   },
 };
 

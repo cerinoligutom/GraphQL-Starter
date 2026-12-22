@@ -1,4 +1,4 @@
-import { BaseError } from './base.error.js';
+import { BaseError } from './base.error.ts';
 
 export class UnauthorizedError extends BaseError {
   constructor(message?: string, payload?: Record<string, any>) {

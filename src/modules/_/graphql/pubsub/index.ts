@@ -1,17 +1,17 @@
-import { pubSubEngine } from '@/graphql/pubsub.js';
-import { PubSubEngine } from 'graphql-subscriptions';
-import { createPublishDummyEventPubSub } from './publish-dummy-event.pubsub.js';
+import { pubSubEngine } from '#graphql/pubsub.ts';
+import type { PubSubEngine } from 'graphql-subscriptions';
+import { createPublishDummyEventPubSub } from './publish-dummy-event.pubsub.ts';
 
-enum PubSubTrigger {
-  DUMMY_EVENT = 'Dummy - DUMMY',
-}
+const PubSubTrigger = {
+  DUMMY_EVENT: 'Dummy - DUMMY',
+} as const;
 
 function createDummyPubSub(pubsub: PubSubEngine) {
   return {
     get Trigger() {
       return PubSubTrigger;
     },
-    asyncIterator: <T>(triggers: string | string[]): AsyncIterable<T> => pubsub.asyncIterator<T>(triggers),
+    asyncIterableIterator: <T>(triggers: string | string[]) => pubsub.asyncIterableIterator<T>(triggers),
     publishDummyEvent: createPublishDummyEventPubSub(pubsub, PubSubTrigger.DUMMY_EVENT),
   };
 }

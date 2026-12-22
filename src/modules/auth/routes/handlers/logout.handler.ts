@@ -3,7 +3,7 @@
  * https://supertokens.io/docs/session/common-customizations/sessions/revoke-session
  */
 
-import { RequestHandler } from 'express';
+import type { RequestHandler } from 'express';
 
 type ResponseBody = {
   message: string;

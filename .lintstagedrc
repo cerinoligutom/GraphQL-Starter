@@ -1,6 +1,4 @@
 {
-  "*.{js,ts,json,css,scss,md,html}": [
-    "prettier --write",
-    "git add"
-  ]
+  "*.{js,ts}": ["eslint --fix --no-warn-ignored", "prettier --write"],
+  "*.{json,css,scss,md,html}": "prettier --write"
 }

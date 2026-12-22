@@ -17,7 +17,7 @@
     "dev:codegen": "node scripts/watch-graphql.ts",
     "dev:tsc": "tsc --noEmit --watch --preserveWatchOutput",
     "start:prod": "node src/app.ts",
-    "lint": "eslint .",
+    "lint": "oxlint",
     "format": "oxfmt",
     "test": "echo \"No test specified\" && exit 0",
     "tsc-check": "tsc --noEmit",
@@ -54,7 +54,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
     "@graphql-codegen/add": "8.0.0",
     "@graphql-codegen/cli": "8.0.0",
     "@graphql-codegen/introspection": "7.0.0",
@@ -66,13 +65,11 @@
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/ws": "8.18.2",
-    "eslint": "10.17.0",
-    "eslint-config-prettier": "10.2.0",
     "husky": "9.1.7",
     "kysely-codegen": "0.20.0",
     "lint-staged": "17.7.1",
     "oxfmt": "0.84.0",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0"
+    "oxlint": "1.99.0",
+    "typescript": "6.0.3"
   }
 }

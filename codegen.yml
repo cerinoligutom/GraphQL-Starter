@@ -19,7 +19,7 @@ generates:
     plugins:
       - add:
           content:
-            - /* eslint-disable */
+            - /* oxlint-disable */
       - 'typescript'
       - 'typescript-resolvers'
     hooks:

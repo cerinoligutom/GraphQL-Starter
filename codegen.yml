@@ -24,7 +24,7 @@ generates:
       - 'typescript-resolvers'
     hooks:
       afterOneFileWrite:
-        - prettier --write
+        - oxfmt
 
   ./src/generated/graphql/introspection.json:
     plugins:

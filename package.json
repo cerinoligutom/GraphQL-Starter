@@ -18,11 +18,11 @@
     "dev:tsc": "tsc --noEmit --watch --preserveWatchOutput",
     "start:prod": "node src/app.ts",
     "lint": "eslint .",
-    "prettier": "prettier --write \"src/**/*.{js,ts,json,css,scss,md}\"",
+    "format": "oxfmt",
     "test": "echo \"No test specified\" && exit 0",
     "tsc-check": "tsc --noEmit",
     "generate:gql-types": "graphql-codegen",
-    "generate:db-types": "node scripts/generate-db-types.ts && prettier --write src/db/types.ts",
+    "generate:db-types": "node scripts/generate-db-types.ts && oxfmt src/db/types.ts",
     "db:create-migration": "node scripts/create-migration.ts",
     "db:migrate": "node src/db/migrate.ts && pnpm generate:db-types",
     "db:reset": "node scripts/reset-db.ts && pnpm db:migrate && pnpm db:seed",
@@ -71,7 +71,7 @@
     "husky": "9.1.7",
     "kysely-codegen": "0.20.0",
     "lint-staged": "17.7.1",
-    "prettier": "3.10.3",
+    "oxfmt": "0.84.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
   }

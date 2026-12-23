@@ -20,5 +20,5 @@ await client.end();
 process.env.POSTGRES_CONNECTION_URL = `${TEST_POSTGRES_URL}/${database}`;
 
 // The app has to work no matter which folder it's started from, so the tests run in a different one. If the app can't find
-// a file here, build its path from `import.meta.dirname`. See `src/graphql/schema.ts` for an example.
+// a file here, build its path from `import.meta.dirname`. See "Files that the app reads" in `docs/conventions.md`.
 process.chdir(tmpdir());

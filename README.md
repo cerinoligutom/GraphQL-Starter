@@ -572,6 +572,15 @@ If something is unclear, confusing, or needs to be refactored, please let me kno
 It might not look good to list it here but I think it's important for you to be aware of the issues currently being worked on (and hopefully get a fix from their respective authors/maintainers soon) as you'd still end up with these issues if you were to implement these yourself and use the same dependencies.
 
 - **ioredis v6** - `graphql-redis-subscriptions` only lists v5 as supported. See the `overrides` in `pnpm-workspace.yaml`.
+- **oxlint-tsgolint v7.1** - Its x64 build for Linux [doesn't run on Alpine](https://github.com/oxc-project/tsgolint/issues/1625) and [crashes on older CPUs](https://github.com/oxc-project/tsgolint/issues/1627).
+- **TypeScript v7** - `kysely-codegen` [doesn't support it yet](https://github.com/RobinBlomberg/kysely-codegen/issues/327). This only matters if you use its `overrides` or `typeMapping` options, because the generated types will then miss imports. To fix that, let it use v6 in `pnpm-workspace.yaml`:
+
+  ```yaml
+  packageExtensions:
+    kysely-codegen:
+      dependencies:
+        typescript: ^6.0.3
+  ```
 
 ## License
 

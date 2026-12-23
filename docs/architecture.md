@@ -61,6 +61,8 @@ Every feature has its own folder in `src/modules`. It only has the folders that 
 
 The `_` module is reserved. It has what the schema needs to work, such as the root types and the scalars, and some samples to try out.
 
+The `pet` module is a small example of a feature. It shows how to use a [DataLoader](#dataloaders). If you don't need it, you can delete it together with its tests.
+
 `src/graphql/schema.ts` finds the type definitions and resolvers of all modules by itself. These are the only things that you have to add somewhere:
 
 - REST routers in `src/create-app.ts`
@@ -89,7 +91,7 @@ Fields with their own resolver, such as `fullName`, are `null` in the factory. G
 
 ### DataLoaders
 
-If every item in a list needs something from another table, getting them one by one means one more query per item. A [DataLoader](https://github.com/graphql/dataloader) collects the IDs first and then gets everything with a single query. It also remembers what it already loaded, so every request gets its own DataLoaders. Resolvers can use them with `ctx.loaders`.
+If every item in a list needs something from another table, getting them one by one means one more query per item. A [DataLoader](https://github.com/graphql/dataloader) collects the IDs first and then gets everything with a single query. It also remembers what it already loaded, so every request gets its own DataLoaders. Resolvers can use them with `ctx.loaders`. For example, `owner.query.ts` gets the owner of a pet this way.
 
 ### Enums and scalars
 

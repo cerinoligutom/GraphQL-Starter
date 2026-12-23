@@ -109,7 +109,7 @@ This project makes use of **barrel files**, those `index.ts` files you see on mo
 
 - One resolver per file, with its kind in the name. For example, `users.query.ts` or `_dummy.subscription.ts`. Add it to the `index.ts` of the folder.
 - Set the return type of a factory function to the generated type. That way, TypeScript tells you when it no longer matches the schema.
-- If a field gets something from another table, use a DataLoader in its resolver.
+- If a field gets something from another table, use a DataLoader in its resolver. See `owner.query.ts` for an example.
 - Export every enum of the schema from `src/graphql/enums`. The generated types won't compile without it.
 - Only import types from `#generated/graphql`. The files don't exist in production.
 

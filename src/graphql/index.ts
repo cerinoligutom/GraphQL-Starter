@@ -114,6 +114,7 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
 
       return {
         ...gqlFormattedError,
+        message: err.message,
         extensions: {
           ...gqlFormattedError.extensions,
           code: err.errorCodename,

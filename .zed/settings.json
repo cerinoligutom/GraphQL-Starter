@@ -1,0 +1,15 @@
+{
+  "formatter": { "language_server": { "name": "oxfmt" } },
+  "lsp": {
+    "vtsls": {
+      "settings": {
+        "typescript": {
+          "preferences": {
+            "importModuleSpecifier": "non-relative",
+            "preferTypeOnlyAutoImports": true
+          }
+        }
+      }
+    }
+  }
+}

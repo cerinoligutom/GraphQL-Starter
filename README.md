@@ -179,6 +179,7 @@ If first time setting up:
 | .gitignore                                            | Folder and files that should be ignored by git.                                             |
 | .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
 | .oxfmtrc.json                                         | Oxfmt config. An opinionated code formatter.                                                |
+| .zed/settings.json                                    | Zed settings. Needs the [Oxc extension](https://zed.dev/extensions/oxc) to lint and format. |
 | codegen.yml                                           | GraphQL Code Generator (file watcher) config file.                                          |
 | docker-compose.yml                                    | The services used in development and by the tests. e.g. PostgreSQL and Redis.               |
 | Dockerfile                                            | `Production` Docker config file.                                                            |

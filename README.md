@@ -44,8 +44,8 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - Pre-commit hook for linting and auto formatting files with Husky, Lint-Staged, Oxlint and Oxfmt
 - Zod for schema validations
 - GraphQL Subscription example
-- Dockerized containers for both development and production
-  - Multi-stage build for production
+- Docker Compose for the services used in development
+- Multi-stage Docker build for production
 - Kysely for query building and database migrations
 
 ### Important notes
@@ -60,6 +60,7 @@ If the nature of your app isn't CRUDy (for a lack of a better word), you probabl
 
 ## Prerequisites
 
+- macOS or Linux. Windows isn't supported, and neither is WSL.
 - [Docker](https://www.docker.com/)
 - [NodeJS](https://nodejs.org/) v26 (LTS)
 - [pnpm](https://pnpm.io/)
@@ -72,44 +73,40 @@ If the nature of your app isn't CRUDy (for a lack of a better word), you probabl
 ## Getting Started
 
 ```bash
-# Install dependencies for the host
+# Install the dependencies
 pnpm install
 
-# Generate GraphQL Types
-pnpm generate:gql-types
-
-# Start the application
-docker compose up
-
-# Or run it in detached mode then listen only to this application's logs
+# Start PostgreSQL, Redis, SuperTokens and the admin UIs in the background
 docker compose up -d
-docker compose logs -f api
-```
 
-The app restarts by itself when you change something in `src`. If you add or update dependencies, restart the `api` service and it will install them inside the container:
+# Create the tables and seed them. Only needed the first time.
+pnpm db:migrate
+pnpm db:seed
 
-```bash
-docker compose restart api
-```
-
-**Note:** The container has its own `node_modules` which is separate from the one in your host. Some packages install binaries that only work on the OS and CPU they were installed on so these can't be shared (e.g. macOS host and Linux container).
-
-Then refer to [Database Migrations and Seeding](#database-migrations-and-seeding) to setup the database.
-
-**Note:** You might be prompted to share your drive with Docker if you haven't done so previously. The drive letter you need to share in this case would be the drive letter of where this repository resides.
-
-### Running the app on the host
-
-If you prefer to run the app outside of Docker, start only the services it depends on. There's nothing to configure as the default environment variables already point to them.
-
-```bash
-docker compose up -d db redis supertokens
+# Start the app
 pnpm start
 ```
 
+The app runs directly on your machine and restarts by itself when you change something in `src`. Press `Ctrl+C` to stop it. There's nothing to configure as the default environment variables already point to the services.
+
+The services keep running in the background until you run `docker compose down`. Your data stays in `docker-volumes`.
+
+### Port conflicts
+
+`docker compose up -d` fails with `port is already allocated` if something else on your machine uses the same port, such as the Redis of another project. Fix this before you continue, otherwise the app and the migrations will use the other project's Redis or database.
+
+Set another port in a `.env` file, along with the URL that the app connects to. For example:
+
+```dotenv
+REDIS_PORT=6380
+REDIS_CONNECTION_URL=redis://localhost:6380
+```
+
+See the `ports` in `docker-compose.yml` for the names of the other variables. The port of the app itself is `PORT`.
+
 ---
 
-If docker compose have bootstrapped all services successfully, you should be able to access:
+Once everything is running, you should be able to access:
 
 ### GraphQL Endpoint
 
@@ -147,8 +144,6 @@ If first time setting up:
 
 [http://localhost:8080/api/v1/maintenance/health-check](http://localhost:8080/api/v1/maintenance/health-check)
 
-**Note:** If you prefer a different port, container name, or anything docker environment related. Just modify the `docker-compose.yml` file and adjust to your preferred setup.
-
 ## Project Structure
 
 | Name                                                  | Description                                                                                 |
@@ -175,13 +170,13 @@ If first time setting up:
 | **src/app.ts**                                        | Main application file.                                                                      |
 | .dockerignore                                         | Folder and files ignored by Docker.                                                         |
 | .husky/pre-commit                                     | Git hook that runs Lint-Staged before every commit.                                         |
+| .gitattributes                                        | Makes git store and check out all text files with LF line endings.                          |
 | .gitignore                                            | Folder and files that should be ignored by git.                                             |
 | .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
 | .oxfmtrc.json                                         | Oxfmt config. An opinionated code formatter.                                                |
 | codegen.yml                                           | GraphQL Code Generator (file watcher) config file.                                          |
-| docker-compose.yml                                    | Docker compose config file.                                                                 |
+| docker-compose.yml                                    | The services used in development. e.g. PostgreSQL and Redis.                                |
 | Dockerfile                                            | `Production` Docker config file.                                                            |
-| Dockerfile.dev                                        | `Development` Docker config file used by `docker-compose`.                                  |
 | oxlint.config.ts                                      | Linter rules are defined here.                                                              |
 | pnpm-workspace.yaml                                   | pnpm settings. e.g. which dependencies are allowed to run install scripts.                  |
 | scripts/\*                                            | Commands used only during development. See `scripts` in `package.json`.                     |
@@ -341,12 +336,6 @@ This is also true to scalars at `src/graphql/scalars`.
 
 Migrations are handled by Kysely. Refer to the [docs](https://kysely.dev/docs/migrations) on how to work with this.
 
-You can run the commands below either from the host or inside the container. For the latter, prefix them with `docker compose exec api`. For example:
-
-```bash
-docker compose exec api pnpm db:migrate
-```
-
 ### To create a migration
 
 ```bash
@@ -369,7 +358,7 @@ Some things to keep in mind:
 - Migrations run in alphabetical order of their file names and new ones have to come last. If a migration with a later timestamp got merged before yours, rename your file.
 - If you see a "corrupted migrations" error after switching branches, your database has a migration that the current branch doesn't. Run `pnpm db:reset`.
 
-**Important:** If you're not using Docker to run this app, you need to configure the connection strings of the database servers (e.g. Redis, PostgreSQL) via the environment variables.
+**Important:** If you're not using the services from `docker-compose.yml`, you need to configure the connection strings of the database servers (e.g. Redis, PostgreSQL) via the environment variables.
 
 ### To seed the database
 
@@ -429,7 +418,7 @@ You can hit the `/api/v1/auth/login/superadmin` endpoint to login as superadmin 
 
 If sessions with cookies is not an option for you, Supertokens also supports header-based sessions (basically token-based). See [this link](https://supertokens.com/docs/session/common-customizations/sessions/token-transfer-method) for specifics. In the scenario that you're not using any of the Frontend SDK of Supertokens, then refer [here](https://supertokens.com/docs/session/quick-setup/handling-session-tokens#if-not-using-our-frontend-sdk).
 
-**Note:** If you're not using Docker to run this app or prefer using Supertokens' Managed Service, make sure to configure the environment variables. See `src/config/supertokens.ts`.
+**Note:** If you're not using the services from `docker-compose.yml` or prefer using Supertokens' Managed Service, make sure to configure the environment variables. See `src/config/supertokens.ts`.
 
 ## Naming Convention
 
@@ -507,34 +496,24 @@ Let your host server pull this image and run it from there.
 
 **Note:** Typically, the `tag` for the image you built should match the `url` to your docker image repository. Refer to your image repository provider for specific details.
 
-**Extra:** If you want to test the image you just built with your local setup, then configure the docker-compose file such that it points to your image instead of building from a Dockerfile. For example:
-
-From:
-
-```yaml
-services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    command: pnpm start
-    volumes:
-      - ./:/usr/src/app
-      - node_modules:/usr/src/app/node_modules
-    restart: always
-```
-
-To:
+**Extra:** If you want to test the image you just built with your local setup, add it to `docker-compose.yml`. It runs in production mode so it won't start without these environment variables:
 
 ```yaml
 services:
   api:
     # Set it to the image you just built
     image: graphql-starter:latest
-    restart: always
+    ports:
+      - '8080:8080'
+    environment:
+      POSTGRES_CONNECTION_URL: postgresql://postgres:password@db:5432/db
+      REDIS_CONNECTION_URL: redis://redis:6379
+      SUPERTOKENS_CONNECTION_URL: http://supertokens:3567
+      SUPERTOKENS_API_KEY: graphql-starter-supertokens-api-key
+      SUPERTOKENS_APP_NAME: GraphQL Starter
+      SUPERTOKENS_API_DOMAIN: http://localhost
+      SUPERTOKENS_WEBSITE_DOMAIN: http://localhost
 ```
-
-**Note:** The image runs in production mode so you'll also have to set all the environment variables listed in the [Sample Environment File](#sample-environment-file). The app won't start without them.
 
 ### Without Docker
 
@@ -579,8 +558,6 @@ pnpm start:prod
   1. You define the type/interface in the corresponding scalar file and export it.
   2. Then map it to GraphQL Code Generator by adding scalars config in `codegen.yml` such that it points to its corresponding scalar file.
      - Format is: `<Scalar_Name_in_GQL_Schema>: <path_to_custom_type>#<name_of_type>`
-
-- If you're using this repo template with Docker Windows, you'll notice that when you save any file, the watchers aren't reacting. This has something to do with Linux not being able to detect file changes from Windows because the file system events are not being propagated down to Linux. You'll have to resort to polling mechanisms in that case for any tools that watches file changes. I recommend using WSL and developing inside WSL instead.
 
 - If you want to boost your knowledge about GraphQL, I highly recommend reading the e-book: [Production Ready GraphQL](https://book.productionreadygraphql.com/) by Marc-Andre Giroux.
 

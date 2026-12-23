@@ -4,7 +4,14 @@
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": "^24.12.0 || >=26.0.0"
+    "node": "^26.0.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26.0.0",
+      "onFail": "error"
+    }
   },
   "imports": {
     "#*": "./src/*/index.ts",
@@ -13,7 +20,7 @@
   "scripts": {
     "prepare": "node .husky/install.mjs",
     "start": "pnpm generate:gql-types && pnpm --reporter=append-only run \"/^dev:/\"",
-    "dev:app": "node --watch-path=./src --watch-preserve-output --inspect=0.0.0.0:9229 src/app.ts",
+    "dev:app": "node --watch-path=./src --watch-preserve-output --inspect src/app.ts",
     "dev:codegen": "node scripts/watch-graphql.ts",
     "dev:tsc": "tsc --noEmit --watch --preserveWatchOutput",
     "start:prod": "node src/app.ts",

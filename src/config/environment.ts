@@ -18,7 +18,6 @@ export const requiredInProduction = (developmentDefault: string) => {
 };
 
 // The defaults point to the ports published by the services in `docker-compose.yml` so the app can run directly on the host.
-// When the app itself runs in a container, `docker-compose.yml` overrides these with the service names.
 const EnvironmentConfigSchema = z.object({
   NODE_ENV: z.string().toLowerCase().default('development'),
   PORT: z.coerce.number().default(8080),

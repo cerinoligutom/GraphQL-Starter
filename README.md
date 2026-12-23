@@ -15,6 +15,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - [Recommended Workflow](#recommended-workflow)
 - [Database Migrations and Seeding](#database-migrations-and-seeding)
 - [Session Management with Supertokens](#session-management-with-supertokens)
+- [Testing](#testing)
 - [Naming Convention](#naming-convention)
 - [Deployment](#deployment)
 - [Pro Tips](#pro-tips)
@@ -37,6 +38,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
   - For REST, see `src/middlewares/error.middleware.ts`.
 - Automatic type code generation for GraphQL resolvers with GraphQL Code Generator
 - Facebook Dataloader for caching and batching
+- Unit and integration tests with [Vitest](https://vitest.dev/). See [Testing](#testing).
 - PostgreSQL Database
 - pgAdmin for managing the PostgreSQL Database
 - Redis for Caching and GraphQL Subscription
@@ -167,7 +169,10 @@ If first time setting up:
 | **src/redis**/index.ts                                | Default Redis client is initialized here along with some helpers.                           |
 | **src/shared**/                                       | Anything that's shared (generic) throughout the app should be placed here.                  |
 | **src/utils**/`<utility-name>`.util.ts                | Utility files.                                                                              |
-| **src/app.ts**                                        | Main application file.                                                                      |
+| **src/app.ts**                                        | Starts the app.                                                                             |
+| **src/create-app.ts**                                 | Sets up the middlewares, routers and Apollo GraphQL.                                        |
+| **tests/unit**/`<module-name>`/\*                     | Unit tests. See [Testing](#testing).                                                        |
+| **tests/integration**/`<module-name>`/\*              | Integration tests. See [Testing](#testing).                                                 |
 | .dockerignore                                         | Folder and files ignored by Docker.                                                         |
 | .husky/pre-commit                                     | Git hook that runs Lint-Staged before every commit.                                         |
 | .gitattributes                                        | Makes git store and check out all text files with LF line endings.                          |
@@ -175,13 +180,14 @@ If first time setting up:
 | .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
 | .oxfmtrc.json                                         | Oxfmt config. An opinionated code formatter.                                                |
 | codegen.yml                                           | GraphQL Code Generator (file watcher) config file.                                          |
-| docker-compose.yml                                    | The services used in development. e.g. PostgreSQL and Redis.                                |
+| docker-compose.yml                                    | The services used in development and by the tests. e.g. PostgreSQL and Redis.               |
 | Dockerfile                                            | `Production` Docker config file.                                                            |
 | oxlint.config.ts                                      | Linter rules are defined here.                                                              |
 | pnpm-workspace.yaml                                   | pnpm settings. e.g. which dependencies are allowed to run install scripts.                  |
 | scripts/\*                                            | Commands used only during development. See `scripts` in `package.json`.                     |
 | scripts/watch-graphql.ts                              | Regenerates the GraphQL types when a `.graphql` file changes. Part of `pnpm start`.         |
 | tsconfig.json                                         | Contains typescript config for this project.                                                |
+| vitest.config.ts                                      | Test runner config.                                                                         |
 
 **Note:** This project structure makes use of **barrel files**, those **index.ts** you see on most of the folders. Make sure not to forget to export your newly created files to their respective **barrel files (index.ts)** if applicable!
 
@@ -320,7 +326,7 @@ This is also true to scalars at `src/graphql/scalars`.
 1. If not yet present, create a new folder named `routes` under `src/modules/<module_name>/`.
 1. Create an `index.ts` file inside that folder.
    - **Note:** This file will contain all your route definitions (router) for that module.
-   - **Important:** Do not forget to import this router on `app.ts`.
+   - **Important:** Do not forget to import this router on `create-app.ts`.
 1. Define the router. See existing index files for examples.
 
 ### REST - Define route handlers
@@ -331,6 +337,10 @@ This is also true to scalars at `src/graphql/scalars`.
 1. Implement. Refer to the route handlers under `user` for examples.
 1. Add this route handler to your router.
    - Errors thrown by async handlers are automatically passed to the error middleware.
+
+### Write tests
+
+Test your use case through the REST endpoint or GraphQL query that uses it, with an integration test. Use unit tests for logic that doesn't need the database. See [Testing](#testing).
 
 ## Database Migrations and Seeding
 
@@ -419,6 +429,35 @@ You can hit the `/api/v1/auth/login/superadmin` endpoint to login as superadmin 
 If sessions with cookies is not an option for you, Supertokens also supports header-based sessions (basically token-based). See [this link](https://supertokens.com/docs/session/common-customizations/sessions/token-transfer-method) for specifics. In the scenario that you're not using any of the Frontend SDK of Supertokens, then refer [here](https://supertokens.com/docs/session/quick-setup/handling-session-tokens#if-not-using-our-frontend-sdk).
 
 **Note:** If you're not using the services from `docker-compose.yml` or prefer using Supertokens' Managed Service, make sure to configure the environment variables. See `src/config/supertokens.ts`.
+
+## Testing
+
+```bash
+pnpm test             # Runs all tests
+pnpm test login       # Runs the test files with "login" in their path
+pnpm test:unit        # Works without Docker
+pnpm test:integration
+pnpm test:watch       # Reruns the affected tests when you change something
+```
+
+### Unit tests
+
+These are in `tests/unit` with one folder per module. Name the file after the one it tests. For example, `tests/unit/user/user.factory.test.ts` tests `user.factory.ts` of the `user` module.
+
+### Integration tests
+
+These are in `tests/integration`, also with one folder per module. They start the app on a random port and send requests to it. There are two helpers:
+
+- `startApp()` starts the app and returns functions to send REST and GraphQL requests, and to log in.
+- `createUser()` adds a user directly to the database.
+
+The tests have their own database, Redis and SuperTokens (the `test-*` services in `docker-compose.yml`), so your development data is safe. They're started automatically and keep running afterwards, which makes the next run faster. This stops them together with the development services:
+
+```bash
+docker compose --profile test down
+```
+
+Every test file starts with empty tables, and files run at the same time. Tests in the same file share the database, so create the data you need inside of each test and only check that data. Redis is shared by all files.
 
 ## Naming Convention
 

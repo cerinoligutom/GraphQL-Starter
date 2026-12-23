@@ -6,5 +6,9 @@ import { createRedisClient } from '#redis';
 // https://www.apollographql.com/docs/apollo-server/data/subscriptions/#pubsub-implementations
 export const pubSubEngine: PubSubEngine = new RedisPubSub({
   publisher: createRedisClient(),
-  subscriber: createRedisClient(),
+  subscriber: createRedisClient({
+    // Waits for as long as Redis is unreachable. By default, it gives up after a while, which crashes the app if a client
+    // unsubscribes in the meantime because `RedisPubSub` doesn't handle the error.
+    maxRetriesPerRequest: null,
+  }),
 });

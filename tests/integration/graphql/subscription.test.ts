@@ -1,22 +1,30 @@
+import { pubSubEngine } from '#graphql/pubsub.ts';
 import { createClient } from 'graphql-ws';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 import { startApp } from '../helpers/start-app.ts';
 
 const { webSocketUrl } = await startApp();
 
+const client = createClient({ url: webSocketUrl, retryAttempts: 0 });
+afterAll(() => client.dispose());
+
+/** Returns the first event. */
+const subscribe = async (query: string) => {
+  const { value } = await client.iterate({ query }).next();
+  return value;
+};
+
 test('receives published events', async () => {
-  // This example subscription starts a timer that never stops. On a slow machine, it could publish an event after the app
-  // has disconnected from Redis, which fails the test run. Going back to the real timers gets rid of it.
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'], shouldAdvanceTime: true });
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
+  const event = await subscribe('subscription { _dummy { dummy } }');
 
-  const client = createClient({ url: webSocketUrl });
-  onTestFinished(() => client.dispose());
+  expect(event).toEqual({ data: { _dummy: { dummy: expect.stringMatching(/^Dummy Subscription Resolver Tick # \d+$/) } } });
+});
 
-  const subscription = client.iterate({ query: 'subscription { _dummy { dummy } }' });
-  const { value } = await subscription.next();
+test('keeps running when an event cannot be published', async () => {
+  const publish = vi.spyOn(pubSubEngine, 'publish').mockRejectedValueOnce(new Error('Connection is closed.'));
 
-  expect(value).toEqual({ data: { _dummy: { dummy: expect.stringMatching(/^Dummy Subscription Resolver Tick # \d+$/) } } });
+  void subscribe('subscription { _dummy { dummy } }');
+
+  // An error that isn't handled would crash the app. Here, Vitest reports it and the run fails.
+  await vi.waitFor(() => expect(publish).toHaveBeenCalled(), 5000);
 });

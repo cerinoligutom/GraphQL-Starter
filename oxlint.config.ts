@@ -5,6 +5,7 @@ export default defineConfig({
 
   options: {
     reportUnusedDisableDirectives: 'warn',
+    typeAware: true,
   },
 
   categories: {
@@ -67,6 +68,14 @@ export default defineConfig({
     'typescript/no-unsafe-function-type': 'error',
     'typescript/prefer-literal-enum-member': 'error',
     'typescript/unified-signatures': 'error',
+
+    // These need type information, see `typeAware` above. The ones in the `correctness` category
+    // are already on, e.g. `typescript/no-floating-promises`.
+    'typescript/no-deprecated': 'warn',
+    'typescript/no-misused-promises': 'error',
+    'typescript/only-throw-error': 'error',
+    'typescript/prefer-promise-reject-errors': 'error',
+    'typescript/return-await': ['error', 'error-handling-correctness-only'],
   },
 
   overrides: [

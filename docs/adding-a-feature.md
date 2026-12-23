@@ -1,6 +1,6 @@
 # Adding a feature
 
-These are the recommended steps to add a feature, from the database to the tests. Skip the ones that you don't need. The [conventions](conventions.md) apply to all of them.
+These are the recommended steps to add a feature, from the database to the tests. Skip the ones that you don't need. The [conventions](conventions.md) apply to all of them. The `pet` module is a small example that was made this way.
 
 ## Create a database migration
 
@@ -86,31 +86,11 @@ This is also true to scalars at `src/graphql/scalars`.
 
 ## (Optional) GraphQL - Use a DataLoader
 
-If a field gets something from another table, use a [DataLoader](architecture.md#dataloaders) in its resolver. Take the owner of a pet as an example. Without a DataLoader, a list of 50 pets would need 50 more queries for the owners.
+If a field gets something from another table, use a [DataLoader](architecture.md#dataloaders) in its resolver. Otherwise, a list of 50 pets needs 50 more queries to get their owners.
 
 1. If there's no DataLoader for it yet, create one under `src/modules/<module_name>/graphql/dataloaders/` and add it to `src/graphql/init-loaders.ts`. It gets the rows from a service and has to return them in the same order as the IDs, with `null` for the ones that don't exist. See `user-by-id.dataloader.ts` for an example.
-1. Make sure that the factory also returns the ID that the resolver needs, even if it isn't part of the GraphQL type. TypeScript only accepts that if you spread the row:
-
-   ```ts
-   function createGQLPet(pet: Selectable<Pet>): GQL_Pet {
-     return {
-       ...pet, // Has the `ownerId`
-
-       owner: null as any,
-     };
-   }
-   ```
-
-1. Load it in the resolver of the field:
-
-   ```ts
-   export const ownerResolver: GQL_PetResolvers['owner'] = async (parent, args, ctx) => {
-     const pet = parent as GQL_Pet & Selectable<Pet>;
-     const owner = await ctx.loaders.userById.load(pet.ownerId);
-
-     return owner ? userFactory.createGQLUser(owner) : null;
-   };
-   ```
+1. Make sure that the factory also returns the ID that the resolver needs, even if it isn't part of the GraphQL type. TypeScript only accepts that if you spread the row. See `pet.factory.ts` for an example.
+1. Load it in the resolver of the field. See `owner.query.ts` for an example.
 
 ## REST - Define routes
 

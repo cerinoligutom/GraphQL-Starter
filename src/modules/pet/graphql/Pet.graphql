@@ -1,0 +1,11 @@
+type Pet implements Node {
+  id: ID!
+  name: String
+  owner: User
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+extend type Query {
+  pets(offset: Int, limit: Int = 10): [Pet!]!
+}

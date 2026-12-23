@@ -52,6 +52,18 @@ async function seed() {
           .onConflict((oc) => oc.columns(['userId', 'systemRoleId']).doNothing())
           .execute();
       }
+
+      console.info('Seeding Pets...');
+      // The user from above isn't returned if it already existed.
+      const owner = await trx.selectFrom('users').select('id').where('email', '=', 'superadmin@app.com').executeTakeFirstOrThrow();
+      await trx
+        .insertInto('pets')
+        .values([
+          { id: '101f4762-ba59-4bda-a6a0-61e06c688248', name: 'Bantay', ownerId: owner.id, updatedAt: new Date() },
+          { id: 'c6468e5a-0246-48c8-8cd3-1af26de7ff01', name: 'Muning', ownerId: owner.id, updatedAt: new Date() },
+        ])
+        .onConflict((oc) => oc.column('id').doNothing())
+        .execute();
     });
 }
 

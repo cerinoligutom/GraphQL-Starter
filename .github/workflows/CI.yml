@@ -44,6 +44,19 @@ jobs:
       - name: Check types
         run: pnpm tsc-check
 
+      # Makes sure that the app can still be started from a fresh clone by just following the README.
+      - name: Start the services
+        run: docker compose up -d db redis supertokens
+      - name: Create and seed the database
+        run: pnpm db:migrate && pnpm db:seed
+      - name: Start the app and log in
+        run: |
+          pnpm start > app.log 2>&1 &
+          curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8080/api/v1/auth/login/superadmin
+      - name: Print logs
+        if: failure()
+        run: cat app.log; docker compose logs
+
   build-docker-image:
     name: Build Docker Image
     runs-on: ubuntu-latest
@@ -54,14 +67,3 @@ jobs:
 
       - name: Build Docker Image
         run: docker build -f Dockerfile -t graphql-starter:build .
-
-      # The container writes the generated GraphQL types into `src` as the `node` user (UID 1000), but the files here
-      # belong to the runner's user (UID 1001).
-      - name: Let the container write to the source directory
-        run: chmod -R a+rwX src
-      # Makes sure that the app can still be started from a fresh clone by just following the README.
-      - name: Start development environment
-        run: docker compose up --build --wait api
-      - name: Print logs
-        if: failure()
-        run: docker compose logs

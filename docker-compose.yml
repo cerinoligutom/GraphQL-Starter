@@ -1,43 +1,7 @@
+# Everything the app needs during development. The app itself runs directly on your machine with `pnpm start`.
+#
+# Is one of the ports already taken? Set another one in `.env`. See "Port conflicts" in the README.
 services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    init: true
-    user: node
-    command: pnpm start
-    restart: always
-    volumes:
-      - ./:/usr/src/app
-      # IMPORTANT: Keeps the container's `node_modules` separate from the host's.
-      # Some packages install binaries that only work on the OS/CPU they were installed on so these can't be shared
-      # e.g. between macOS (host) and Linux (container).
-      # This has to be a named volume and not a path to a host directory. Docker only copies the `node_modules` from
-      # the image to the former.
-      - node_modules:/usr/src/app/node_modules
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_started
-      supertokens:
-        condition: service_started
-    ports:
-      - '8080:8080'
-      - '9229:9229'
-    tty: true
-    environment:
-      POSTGRES_CONNECTION_URL: postgresql://postgres:password@db:5432/db
-      REDIS_CONNECTION_URL: redis://redis:6379
-      SUPERTOKENS_CONNECTION_URL: http://supertokens:3567
-    healthcheck:
-      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/api/v1/maintenance/health-check']
-      interval: 5s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
-      start_interval: 1s
-
   db:
     image: postgres:18-alpine
     user: root
@@ -113,6 +77,3 @@ services:
       API_KEYS: 'graphql-starter-supertokens-api-key'
     ports:
       - '${SUPERTOKENS_PORT:-3567}:3567'
-
-volumes:
-  node_modules:

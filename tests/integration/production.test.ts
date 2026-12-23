@@ -34,3 +34,13 @@ test('GraphQL introspection is disabled', async () => {
 
   expect(response).toMatchObject({ errors: [{ extensions: { code: 'GRAPHQL_VALIDATION_FAILED' } }] });
 });
+
+// During development it is one. See `cors.test.ts`.
+test('localhost is not an allowed origin', async () => {
+  const response = await request('/api/v1/users', {
+    method: 'OPTIONS',
+    headers: { origin: 'http://localhost:3000', 'access-control-request-method': 'GET' },
+  });
+
+  expect(response.headers.has('access-control-allow-origin')).toBe(false);
+});

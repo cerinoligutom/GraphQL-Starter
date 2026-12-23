@@ -14,6 +14,14 @@ export const UserSchema = z.object({
   updatedAt,
 });
 
+export const PetSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  ownerId: UserSchema.shape.id,
+  createdAt,
+  updatedAt,
+});
+
 export const SystemRoleSchema = z.object({
   id: z.uuid(),
   name: z.string(),

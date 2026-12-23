@@ -10,6 +10,14 @@ export type Generated<T> =
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface Pet {
+  createdAt: Generated<Timestamp>;
+  id: string;
+  name: string;
+  ownerId: string;
+  updatedAt: Timestamp;
+}
+
 export interface SystemRole {
   description: string | null;
   id: string;
@@ -33,6 +41,7 @@ export interface UserSystemRole {
 }
 
 export interface DB {
+  pets: Pet;
   system_roles: SystemRole;
   user_system_roles: UserSystemRole;
   users: User;

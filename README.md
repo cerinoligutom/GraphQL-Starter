@@ -29,7 +29,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - Runs TypeScript directly with Node. No build step and no transpilers. See [Native TypeScript](#native-typescript).
 - Login with Email and Password
 - Session Management (Access Token + Rotating Refresh Tokens) with [SuperTokens](https://supertokens.com/).
-  - [SuperTokens](https://supertokens.com/) is only used for [Session Management](https://supertokens.com/docs/session/introduction) with this setup but it can do more than that. If you need a different kind of Authentication (e.g. Social Login, Passwordless), read more on the SuperTokens docs on how to setup one easily.
+  - [SuperTokens](https://supertokens.com/) is only used for [Session Management](https://supertokens.com/docs/post-authentication/session-management/introduction) with this setup but it can do more than that. If you need a different kind of Authentication (e.g. Social Login, Passwordless), read more on the SuperTokens docs on how to setup one easily.
 - Node Express REST endpoint examples
 - Apollo GraphQL as middleware for Node Express
 - Centralized error handling
@@ -66,10 +66,9 @@ If the nature of your app isn't CRUDy (for a lack of a better word), you probabl
 - [Docker](https://www.docker.com/)
 - [NodeJS](https://nodejs.org/) v26 (LTS)
 - [pnpm](https://pnpm.io/)
-- TypeScript
 - [supertokens-website](https://www.npmjs.com/package/supertokens-website) on your frontend app.
   - For the client-side session management.
-  - Read more [here](https://supertokens.io/docs/session/common-customizations/sessions/cookie-consent#cookie-consent) for more info about the specific cookies being used by `SuperTokens`.
+  - Read more [here](https://supertokens.com/docs/post-authentication/session-management/security#cookie-consent) for more info about the specific cookies being used by `SuperTokens`.
   - If you don't use JS for your frontend app, you'll have to make the HTTP requests that `supertokens-website` heavy lifts yourself, such as [refreshing the session when it expires](https://app.swaggerhub.com/apis/supertokens/FDI).
 
 ## Getting Started
@@ -168,6 +167,7 @@ If first time setting up:
 | **src/modules**/\_/\*                                 | Reserved module. Contains root schema for graphql to work along with some sample resolvers. |
 | **src/redis**/index.ts                                | Default Redis client is initialized here along with some helpers.                           |
 | **src/shared**/                                       | Anything that's shared (generic) throughout the app should be placed here.                  |
+| **src/supertokens**/\*                                | SuperTokens is initialized here along with its session recipe.                              |
 | **src/utils**/`<utility-name>`.util.ts                | Utility files.                                                                              |
 | **src/app.ts**                                        | Starts the app.                                                                             |
 | **src/create-app.ts**                                 | Sets up the middlewares, routers and Apollo GraphQL.                                        |
@@ -179,8 +179,9 @@ If first time setting up:
 | .gitignore                                            | Folder and files that should be ignored by git.                                             |
 | .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
 | .oxfmtrc.json                                         | Oxfmt config. An opinionated code formatter.                                                |
+| .vscode/\*                                            | VS Code settings, recommended extensions and a launch config to debug the running app.      |
 | .zed/settings.json                                    | Zed settings. Needs the [Oxc extension](https://zed.dev/extensions/oxc) to lint and format. |
-| codegen.yml                                           | GraphQL Code Generator (file watcher) config file.                                          |
+| codegen.yml                                           | GraphQL Code Generator config file.                                                         |
 | docker-compose.yml                                    | The services used in development and by the tests. e.g. PostgreSQL and Redis.               |
 | Dockerfile                                            | `Production` Docker config file.                                                            |
 | oxlint.config.ts                                      | Linter rules are defined here.                                                              |
@@ -213,26 +214,28 @@ Node runs the `.ts` files directly by [stripping the types](https://nodejs.org/a
 
 ## Sample Environment File
 
+The app reads the environment variables from a `.env` file in the root folder of the project, if there is one. These are the default values during development, so you only need to add the ones that you want to change:
+
 ```dotenv
 # Make sure to set this to "production" in production environments
-NODE_ENV=
+NODE_ENV=development
 
-# If you want to change the app port. Defaults to 8080.
-PORT=
+# If you want to change the app port
+PORT=8080
 
 # DB Connection URLs
-POSTGRES_CONNECTION_URL=
-REDIS_CONNECTION_URL=
+POSTGRES_CONNECTION_URL=postgresql://postgres:password@localhost:5432/db
+REDIS_CONNECTION_URL=redis://localhost:6379
 
 # SuperTokens
-SUPERTOKENS_CONNECTION_URL=
-SUPERTOKENS_API_KEY=
-SUPERTOKENS_APP_NAME=
-SUPERTOKENS_API_DOMAIN=
-SUPERTOKENS_WEBSITE_DOMAIN=
+SUPERTOKENS_CONNECTION_URL=http://localhost:3567
+SUPERTOKENS_API_KEY=graphql-starter-supertokens-api-key
+SUPERTOKENS_APP_NAME=GraphQL Starter
+SUPERTOKENS_API_DOMAIN=http://localhost
+SUPERTOKENS_WEBSITE_DOMAIN=http://localhost
 ```
 
-See files inside `src/config/*` that uses `process.env`. Those are the environment variables that you can configure.
+In production, there are no default values except for `PORT`, so you have to set the others. See the files inside `src/config/*` that use `process.env`.
 
 ## Recommended Workflow
 
@@ -334,7 +337,7 @@ This is also true to scalars at `src/graphql/scalars`.
 
 1. If not yet present, create a new folder named `handlers` under `src/modules/<module_name>/routes/`.
 1. Create a route handler file under that folder.
-   - Recommended file name should be in the format: `<graphql-object-type-name>.handler.ts`
+   - Recommended file name should be in the format: `<action-name>.handler.ts`. For example, `get-user.handler.ts`.
 1. Implement. Refer to the route handlers under `user` for examples.
 1. Add this route handler to your router.
    - Errors thrown by async handlers are automatically passed to the error middleware.
@@ -342,6 +345,18 @@ This is also true to scalars at `src/graphql/scalars`.
 ### Write tests
 
 Test your use case through the REST endpoint or GraphQL query that uses it, with an integration test. Use unit tests for logic that doesn't need the database. See [Testing](#testing).
+
+### Check your code
+
+```bash
+pnpm lint      # Add --fix to fix what can be fixed automatically
+pnpm format    # Formats all files. Add --check to only check them.
+pnpm tsc-check # Checks the types
+```
+
+CI runs the same checks. While you work, `pnpm start` also shows type errors and the pre-commit hook lints and formats the files that you commit.
+
+**Note:** Linting and type checking need the generated GraphQL types. If you haven't run `pnpm start` yet, run `pnpm generate:gql-types` first.
 
 ## Database Migrations and Seeding
 
@@ -389,11 +404,11 @@ pnpm db:reset
 
 This boilerplate makes use of [SuperTokens](https://supertokens.com/) to handle sessions (with cookies) because security is very hard. The folks from Supertokens know really well what they're doing and it'd be in your best interest to know how this topic should be handled properly. Here are some relevant resources:
 
-- [Stop using JWT for sessions](http://cryto.net/~joepie91/blog/2016/06/19/stop-using-jwt-for-sessions-part-2-why-your-solution-doesnt-work/)
+- [Stop using JWT for sessions](https://web.archive.org/web/20260927025314/http://cryto.net/~joepie91/blog/2016/06/19/stop-using-jwt-for-sessions-part-2-why-your-solution-doesnt-work/)
 - [The best way to securely manage user sessions](https://supertokens.com/blog/the-best-way-to-securely-manage-user-sessions)
 - [Detecting session hijacking using rotating refresh tokens - OSW 2020](https://www.youtube.com/watch?v=6Vzit514kZY&list=PLE5w09cAseKTIFCImkqFbSeYMHPzW7M_f&index=18)
 
-That said, see [SuperTokens docs for specifics](https://supertokens.com/docs/session/introduction).
+That said, see [SuperTokens docs for specifics](https://supertokens.com/docs/post-authentication/session-management/introduction).
 
 ### Unauthenticated requests
 
@@ -423,11 +438,11 @@ When trying this boilerplate and heading to the playground right away to test so
 }
 ```
 
-This is because you're trying to request a resource that requires authentication (and in turn, you'll need a session). See this [issue](https://github.com/cerino-ligutom/GraphQL-Starter/issues/27#issuecomment-1065886375) for implementation details of this boilerplate. Basically, the idea is you need the session cookies to be attached on your requests and this can be done after logging in successfully.
+This is because you're trying to request a resource that requires authentication (and in turn, you'll need a session). See this [issue](https://github.com/cerinoligutom/GraphQL-Starter/issues/27#issuecomment-1065886375) for implementation details of this boilerplate. Basically, the idea is you need the session cookies to be attached on your requests and this can be done after logging in successfully.
 
 You can hit the `/api/v1/auth/login/superadmin` endpoint to login as superadmin and get a session cookie to make requests on the playground. Your access token might expire after some time so you'll need to refresh it. Under normal circumstances, the frontend SDK of Supertokens will handle this for you but since we're working purely on the backend side for this boilerplate, you'll have to clear the cookies manually and then hit the endpoint again.
 
-If sessions with cookies is not an option for you, Supertokens also supports header-based sessions (basically token-based). See [this link](https://supertokens.com/docs/session/common-customizations/sessions/token-transfer-method) for specifics. In the scenario that you're not using any of the Frontend SDK of Supertokens, then refer [here](https://supertokens.com/docs/session/quick-setup/handling-session-tokens#if-not-using-our-frontend-sdk).
+If sessions with cookies is not an option for you, Supertokens also supports header-based sessions (basically token-based). See [this link](https://supertokens.com/docs/post-authentication/session-management/switch-between-cookies-and-header-authentication) for specifics. In the scenario that you're not using any of the Frontend SDK of Supertokens, then refer [here](https://supertokens.com/docs/quickstart?ui=custom#without-the-frontend-sdk).
 
 **Note:** If you're not using the services from `docker-compose.yml` or prefer using Supertokens' Managed Service, make sure to configure the environment variables. See `src/config/supertokens.ts`.
 
@@ -474,7 +489,7 @@ For example:
 
 - get-users`.use-case`.ts
 - sort-direction`.enum`.ts
-- user`.model`.ts
+- user`.factory`.ts
 - bcrypt`.util`.ts
 
 TypeScript `Interface` and `Type` file names should match their definition name.
@@ -485,16 +500,15 @@ For example:
 | --------------------- | ------------------------ |
 | `IAccessTokenPayload` | `IAccessTokenPayload`.ts |
 | `IContext`            | `IContext`.ts            |
-| `UniqueID`            | `UniqueID`.ts            |
-| `Maybe`               | `Maybe`.ts               |
+| `ErrorHandler`        | `ErrorHandler`.ts        |
 
 ## Deployment
 
 ### **SuperTokens Core**
 
-Read more on the SuperTokens [docs based on your infrastructure](https://supertokens.com/docs/session/quick-setup/core/with-docker).
+Read more on the SuperTokens [docs based on your infrastructure](https://supertokens.com/docs/deployment/self-host-supertokens).
 
-Make sure to configure the [database setup](https://supertokens.com/docs/session/quick-setup/database-setup/postgresql).
+Make sure to configure the [database setup](https://supertokens.com/docs/deployment/self-host-supertokens#4-set-up-the-database).
 
 **Important:** SuperTokens creates its tables in the `public` schema by default. If it shares a database with your app, set `POSTGRESQL_TABLE_SCHEMA` like in `docker-compose.yml` to keep them separate.
 
@@ -591,17 +605,16 @@ pnpm start:prod
 
 - When trying to auto import a GraphQL resolver to its respective index barrel (`index.ts` file), you might notice you're not getting code completion when typing the resolver name in the `export default` object. This is normal because your IDE thinks you're typing the key/property name (remember key-value pair).
 
-- When trying to debug async functions in VSCode and the breakpoints on the inner lines won't hit, try adding `trace: true` to `launch.json` file.
-
-- Generated custom scalars by GraphQL Code Generator are given a type of `any`. As with TypeScript, if you can help it, give it a type/interface then map it to GraphQL Code Generator. You can [read more here](https://graphql-code-generator.com/docs/plugins/typescript#scalars). But basically:
+- Generated custom scalars by GraphQL Code Generator are given a type of `unknown`, so TypeScript won't let you do much with their values. If you can help it, give it a type/interface then map it to GraphQL Code Generator. You can [read more here](https://the-guild.dev/graphql/codegen/plugins/typescript/typescript#scalars). But basically:
 
   1. You define the type/interface in the corresponding scalar file and export it.
-  2. Then map it to GraphQL Code Generator by adding scalars config in `codegen.yml` such that it points to its corresponding scalar file.
-     - Format is: `<Scalar_Name_in_GQL_Schema>: <path_to_custom_type>#<name_of_type>`
+  2. Then map it to GraphQL Code Generator by adding it to the `scalars` config in `codegen.yml` such that it points to its corresponding scalar file.
+     - Format is: `<Scalar_Name_in_GQL_Schema>: '<path_to_custom_type>#<name_of_type>'`
+     - Example: `JSON: '\#graphql/scalars/JSON.scalar.ts#JSONValue'`. The first `#` is part of the path so it needs to be escaped.
 
 - If you want to boost your knowledge about GraphQL, I highly recommend reading the e-book: [Production Ready GraphQL](https://book.productionreadygraphql.com/) by Marc-Andre Giroux.
 
-- If you have a use case for File Uploads, I recommend reading [Apollo's blog post](https://www.apollographql.com/blog/backend/file-uploads/file-upload-best-practices/) for options. There used to be a simple example in this boilerplate but has been removed. See [Issue #42](https://github.com/cerino-ligutom/GraphQL-Starter/issues/42) and the associated pull request to see relevant code.
+- If you have a use case for File Uploads, I recommend reading [Apollo's blog post](https://www.apollographql.com/blog/backend/file-uploads/file-upload-best-practices/) for options. There used to be a simple example in this boilerplate but has been removed. See [Issue #42](https://github.com/cerinoligutom/GraphQL-Starter/issues/42) and the associated pull request to see relevant code.
 
 ## Contributing
 

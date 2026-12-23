@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import pg from 'pg';
 
 /**
@@ -17,3 +18,7 @@ await client.query(`CREATE DATABASE ${database} TEMPLATE ${TEST_DATABASE_TEMPLAT
 await client.end();
 
 process.env.POSTGRES_CONNECTION_URL = `${TEST_POSTGRES_URL}/${database}`;
+
+// The app has to work no matter which folder it's started from, so the tests run in a different one. If the app can't find
+// a file here, build its path from `import.meta.dirname`. See `src/graphql/schema.ts` for an example.
+process.chdir(tmpdir());

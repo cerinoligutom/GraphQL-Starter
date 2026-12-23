@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 
-if (existsSync('.env')) {
-  process.loadEnvFile('.env');
+const envFile = path.join(import.meta.dirname, '../../.env');
+
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
 }
 
 const isProduction = process.env.NODE_ENV?.toLowerCase() === 'production';

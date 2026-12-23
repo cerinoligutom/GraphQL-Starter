@@ -4,11 +4,15 @@ import { redisClient } from '#redis';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
+import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { expect, test, vi } from 'vitest';
 
 test('starts, and shuts down when it receives SIGTERM', async () => {
-  const app = spawn(process.execPath, ['src/app.ts'], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const app = spawn(process.execPath, [path.join(import.meta.dirname, '../../src/app.ts')], {
+    env: { ...process.env, PORT: '0' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
   const closed = once(app, 'close');
 
   const output: string[] = [];

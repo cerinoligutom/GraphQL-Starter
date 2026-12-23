@@ -60,6 +60,7 @@ If the nature of your app isn't CRUDy (for a lack of a better word), you probabl
 
 ## Prerequisites
 
+- macOS or Linux. Windows isn't supported, and neither is WSL.
 - [Docker](https://www.docker.com/)
 - [NodeJS](https://nodejs.org/) v26 (LTS)
 - [pnpm](https://pnpm.io/)
@@ -95,8 +96,6 @@ docker compose restart api
 **Note:** The container has its own `node_modules` which is separate from the one in your host. Some packages install binaries that only work on the OS and CPU they were installed on so these can't be shared (e.g. macOS host and Linux container).
 
 Then refer to [Database Migrations and Seeding](#database-migrations-and-seeding) to setup the database.
-
-**Note:** You might be prompted to share your drive with Docker if you haven't done so previously. The drive letter you need to share in this case would be the drive letter of where this repository resides.
 
 ### Running the app on the host
 
@@ -175,6 +174,7 @@ If first time setting up:
 | **src/app.ts**                                        | Main application file.                                                                      |
 | .dockerignore                                         | Folder and files ignored by Docker.                                                         |
 | .husky/pre-commit                                     | Git hook that runs Lint-Staged before every commit.                                         |
+| .gitattributes                                        | Makes git store and check out all text files with LF line endings.                          |
 | .gitignore                                            | Folder and files that should be ignored by git.                                             |
 | .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
 | .oxfmtrc.json                                         | Oxfmt config. An opinionated code formatter.                                                |
@@ -579,8 +579,6 @@ pnpm start:prod
   1. You define the type/interface in the corresponding scalar file and export it.
   2. Then map it to GraphQL Code Generator by adding scalars config in `codegen.yml` such that it points to its corresponding scalar file.
      - Format is: `<Scalar_Name_in_GQL_Schema>: <path_to_custom_type>#<name_of_type>`
-
-- If you're using this repo template with Docker Windows, you'll notice that when you save any file, the watchers aren't reacting. This has something to do with Linux not being able to detect file changes from Windows because the file system events are not being propagated down to Linux. You'll have to resort to polling mechanisms in that case for any tools that watches file changes. I recommend using WSL and developing inside WSL instead.
 
 - If you want to boost your knowledge about GraphQL, I highly recommend reading the e-book: [Production Ready GraphQL](https://book.productionreadygraphql.com/) by Marc-Andre Giroux.
 

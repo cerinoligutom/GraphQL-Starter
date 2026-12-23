@@ -5,18 +5,13 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 ## Table of Contents
 
 - [Features](#features)
-- [Setup](#setup)
+- [Documentation](#documentation)
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
-- [Project Structure](#project-structure)
-  - [Imports](#imports)
-  - [Native TypeScript](#native-typescript)
 - [Sample Environment File](#sample-environment-file)
-- [Recommended Workflow](#recommended-workflow)
 - [Database Migrations and Seeding](#database-migrations-and-seeding)
 - [Session Management with Supertokens](#session-management-with-supertokens)
 - [Testing](#testing)
-- [Naming Convention](#naming-convention)
 - [Deployment](#deployment)
 - [Pro Tips](#pro-tips)
 - [Contributing](#contributing)
@@ -26,7 +21,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 ## Features
 
 - ESM (ECMAScript Modules) support
-- Runs TypeScript directly with Node. No build step and no transpilers. See [Native TypeScript](#native-typescript).
+- Runs TypeScript directly with Node. No build step and no transpilers. See [Native TypeScript](docs/conventions.md#native-typescript).
 - Login with Email and Password
 - Session Management (Access Token + Rotating Refresh Tokens) with [SuperTokens](https://supertokens.com/).
   - [SuperTokens](https://supertokens.com/) is only used for [Session Management](https://supertokens.com/docs/post-authentication/session-management/introduction) with this setup but it can do more than that. If you need a different kind of Authentication (e.g. Social Login, Passwordless), read more on the SuperTokens docs on how to setup one easily.
@@ -54,11 +49,15 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 
 - If your project has authorization needs and your frontend also uses JavaScript/TypeScript, I recommend using [CASL](https://casl.js.org/). If you want to spin your own but not sure how, here's a [good article](https://css-tricks.com/handling-user-permissions-in-javascript/) to get the ideas down. If you want a language-agnostic solution, there is [Permify](https://www.permify.co/).
 
-## Setup
+## Documentation
 
-![architecture](./diagrams.drawio.svg)
+![architecture](./docs/diagrams.drawio.svg)
 
-If the nature of your app isn't CRUDy (for a lack of a better word), you probably need domain models and a good amount of layering + mappers. Here's a [good article on the topic](https://blog.ploeh.dk/2012/02/09/IsLayeringWorththeMapping/). Otherwise, proceed.
+- [Architecture](docs/architecture.md): The layers, what happens during a request, how the GraphQL parts work together, and the project structure.
+- [Conventions](docs/conventions.md): The rules that the code follows. For example, how imports work and how to name files.
+- [Adding a feature](docs/adding-a-feature.md): The recommended workflow, from the database to the tests.
+
+Coding agents get the short version in [`AGENTS.md`](AGENTS.md).
 
 ## Prerequisites
 
@@ -145,73 +144,6 @@ If first time setting up:
 
 [http://localhost:8080/api/v1/maintenance/health-check](http://localhost:8080/api/v1/maintenance/health-check)
 
-## Project Structure
-
-| Name                                                  | Description                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **src/config**/\*                                     | Any app level environment configs should go here.                                           |
-| **src/db**/schema/index.ts                            | Zod Database schemas goes here.                                                             |
-| **src/db**/types.ts                                   | Types generated from the database. Updated by `pnpm db:migrate`.                            |
-| **src/db**/migrations/\*                              | Database migrations.                                                                        |
-| **src/db**/migrate.ts                                 | Runs the database migrations. Used in both development and production.                      |
-| **src/errors**/`<error-name>`.error.ts                | Custom Errors.                                                                              |
-| **src/generated**/\*\*/\*.ts                          | Generated files.                                                                            |
-| **src/graphql**/scalars/`<scalar-name>`.scalar.ts     | Custom Scalars and their resolvers.                                                         |
-| **src/graphql**/enums/index.ts                        | GraphQL Enum resolvers and internal values.                                                 |
-| **src/graphql**/index.ts                              | Apollo GraphQL setup.                                                                       |
-| **src/graphql**/schema.ts                             | GraphQL Schema/Resolver builder script.                                                     |
-| **src/graphql**/init-loaders.ts                       | Collect all dataloaders here.                                                               |
-| **src/graphql**/pubsub.ts                             | Initialize pubsub engine here.                                                              |
-| **src/middlewares**/`<middleware-name>`.middleware.ts | Node Express Middleware files.                                                              |
-| **src/modules**/`<module-name>`/\*                    | Your feature modules.                                                                       |
-| **src/modules**/\_/\*                                 | Reserved module. Contains root schema for graphql to work along with some sample resolvers. |
-| **src/redis**/index.ts                                | Default Redis client is initialized here along with some helpers.                           |
-| **src/shared**/                                       | Anything that's shared (generic) throughout the app should be placed here.                  |
-| **src/supertokens**/\*                                | SuperTokens is initialized here along with its session recipe.                              |
-| **src/utils**/`<utility-name>`.util.ts                | Utility files.                                                                              |
-| **src/app.ts**                                        | Starts the app.                                                                             |
-| **src/create-app.ts**                                 | Sets up the middlewares, routers and Apollo GraphQL.                                        |
-| **tests/unit**/`<module-name>`/\*                     | Unit tests. See [Testing](#testing).                                                        |
-| **tests/integration**/`<module-name>`/\*              | Integration tests. See [Testing](#testing).                                                 |
-| .dockerignore                                         | Folder and files ignored by Docker.                                                         |
-| .husky/pre-commit                                     | Git hook that runs Lint-Staged before every commit.                                         |
-| .gitattributes                                        | Makes git store and check out all text files with LF line endings.                          |
-| .gitignore                                            | Folder and files that should be ignored by git.                                             |
-| .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
-| .oxfmtrc.json                                         | Oxfmt config. An opinionated code formatter.                                                |
-| .vscode/\*                                            | VS Code settings, recommended extensions and a launch config to debug the running app.      |
-| .zed/settings.json                                    | Zed settings. Needs the [Oxc extension](https://zed.dev/extensions/oxc) to lint and format. |
-| codegen.yml                                           | GraphQL Code Generator config file.                                                         |
-| docker-compose.yml                                    | The services used in development and by the tests. e.g. PostgreSQL and Redis.               |
-| Dockerfile                                            | `Production` Docker config file.                                                            |
-| oxlint.config.ts                                      | Linter rules are defined here.                                                              |
-| pnpm-workspace.yaml                                   | pnpm settings. e.g. which dependencies are allowed to run install scripts.                  |
-| scripts/\*                                            | Commands used only during development. See `scripts` in `package.json`.                     |
-| scripts/watch-graphql.ts                              | Regenerates the GraphQL types when a `.graphql` file changes. Part of `pnpm start`.         |
-| tsconfig.json                                         | Contains typescript config for this project.                                                |
-| vitest.config.ts                                      | Test runner config.                                                                         |
-
-**Note:** This project structure makes use of **barrel files**, those **index.ts** you see on most of the folders. Make sure not to forget to export your newly created files to their respective **barrel files (index.ts)** if applicable!
-
-### Imports
-
-Anything under `src` can be imported with the `#` prefix. Folders resolve to their barrel file while files need their extension.
-
-```ts
-import { db } from '#db'; // src/db/index.ts
-import { BaseError } from '#errors/base.error.ts'; // src/errors/base.error.ts
-import { loginHandler } from './handlers/login.handler.ts'; // Relative imports work too
-```
-
-This is a native Node feature called [subpath imports](https://nodejs.org/api/packages.html#subpath-imports) so it works everywhere without any extra tooling. See the `imports` field in `package.json`.
-
-### Native TypeScript
-
-Node runs the `.ts` files directly by [stripping the types](https://nodejs.org/api/typescript.html#type-stripping), both in development and in production. `tsc` is only used for type checking. There are two things to keep in mind:
-
-- Syntax that needs to be transpiled such as `enum`, `namespace` and constructor parameter properties can't be used. TypeScript will report an error if you do. For enums, use a `const` object instead. See `src/shared/constants/sort-direction.enum.ts` for an example.
-- Types have to be imported with `import type`. Oxlint can fix this for you.
-
 ## Sample Environment File
 
 The app reads the environment variables from a `.env` file in the root folder of the project, if there is one. These are the default values during development, so you only need to add the ones that you want to change:
@@ -236,127 +168,6 @@ SUPERTOKENS_WEBSITE_DOMAIN=http://localhost
 ```
 
 In production, there are no default values except for `PORT`, so you have to set the others. See the files inside `src/config/*` that use `process.env`.
-
-## Recommended Workflow
-
-### Create a database migration
-
-If your feature requires modifications to the database, create a migration:
-
-```bash
-pnpm db:create-migration create_pets_table
-```
-
-This creates a file in `src/db/migrations`. Write your changes in there. See the existing migrations for examples and the [Kysely docs](https://kysely.dev/docs/migrations) if you're unfamiliar with it. Then run it with:
-
-```bash
-pnpm db:migrate
-```
-
-This also generates the corresponding typescript types for your tables which are usable with Kysely right away for your database queries.
-
-### (Optional) Update the seed script
-
-If you want to seed data, update the seed file at `scripts/seed-db.ts` accordingly.
-
-### Create/Update the corresponding Zod schema for your database model
-
-Based on your database model changes, make sure to reflect your schema changes as well in the `src/db/schema/index.ts` file.
-
-### Create a folder for your Feature Module
-
-1. Create one under the `src/modules/<module_name>` directory.
-
-### Create a Use Case (and/or Services)
-
-1. Create a use case TS file under your module.
-   - Should be under `src/modules/<module_name>/use-cases/<use_case_name>.use-case.ts`
-2. Create a Zod schema for your DTO.
-3. Infer the DTO type based on the Zod schema for your use case.
-4. Check for auth requirements if applicable.
-5. Validate DTO.
-6. Write your business logic for the use case.
-   - If some operations warrants creating a service, don't hesitate to create one.
-7. Make sure to return an object-like data on your use case functions so that you can easily extend the results if needed.
-   - Unless it's a write operation and is idempotent in nature, then you might not need to return anything.
-
-**Important:**
-
-- Your Interface Layer shouldn't do any DB Operations directly.
-- Use cases should never call another use case. There will be tight coupling if you do that. In the case you decide to change a parameter or behavior on the child use case, the dependent use case would've to adjust accordingly. Instead, create a service that both use cases can use.
-- If you foresee an operation that you think will be reused whether by the same or other modules, put it in a service and let this service be called by the module that wants to use it.
-
-### GraphQL - Create the type definitions for your entity
-
-1. Create a GraphQL file (`.graphql`) under a graphql folder of your module: `src/modules/<module_name>/graphql/`.
-   - The folder structure convention is important. This particular path is being used by GraphQL Code Generator and `graphql-tools/load-files` to locate your type definitions.
-1. Define your GraphQL SDL.
-1. Think in graphs.
-   - Your schema doesn't necessarily have to be a reflection of your database schema.
-
-### GraphQL - Create a factory for your entity type
-
-1. If not yet present, create a new folder named `factories` under `src/modules/<module_name>/`.
-1. Create a factory file under that folder.
-   - Recommended file name should be in the format: `<entity-name>.factory.ts`
-1. Create the main factory function inside the file:
-
-   - Recommended function name should be in the format: `createGQL<graphql-object-type-name>`
-   - Make sure to specify the return type of this function to the equivalent GraphQL Object Type generated by GraphQL Code Generator.
-   - Example:
-
-     ```ts
-     function createGQLUser(user: Selectable<User>): GQL_User {
-       // ...
-     }
-     ```
-
-### GraphQL - Create your resolvers
-
-1. If not yet present, create a new folder named `resolvers` under `src/modules/<module_name>/graphql/`.
-1. Create an `index.ts` file under the folder.
-   - **Note:** This is important as `src/graphql/schema.ts` uses the `index` barrels (TS files) to load the resolvers.
-1. Create the `query/mutation/subscription` resolver file under the folder.
-1. Implement. Refer to the resolvers under `user` for examples.
-
-**Tip:** Keep your resolvers thin by making the business logic layer (use cases) do the actual work and calling those in the resolvers.
-
-If you have enums defined in your GraphQL Schema, most likely you have your own internal values which means you'll have to resolve these enums to match your internal values which, most of the time, are internal enums you use in the app. Simply define the enums under the `src/graphql/enums` directory and make sure to export it on the `index` barrel.
-
-This is also true to scalars at `src/graphql/scalars`.
-
-### REST - Define routes
-
-1. If not yet present, create a new folder named `routes` under `src/modules/<module_name>/`.
-1. Create an `index.ts` file inside that folder.
-   - **Note:** This file will contain all your route definitions (router) for that module.
-   - **Important:** Do not forget to import this router on `create-app.ts`.
-1. Define the router. See existing index files for examples.
-
-### REST - Define route handlers
-
-1. If not yet present, create a new folder named `handlers` under `src/modules/<module_name>/routes/`.
-1. Create a route handler file under that folder.
-   - Recommended file name should be in the format: `<action-name>.handler.ts`. For example, `get-user.handler.ts`.
-1. Implement. Refer to the route handlers under `user` for examples.
-1. Add this route handler to your router.
-   - Errors thrown by async handlers are automatically passed to the error middleware.
-
-### Write tests
-
-Test your use case through the REST endpoint or GraphQL query that uses it, with an integration test. Use unit tests for logic that doesn't need the database. See [Testing](#testing).
-
-### Check your code
-
-```bash
-pnpm lint      # Add --fix to fix what can be fixed automatically
-pnpm format    # Formats all files. Add --check to only check them.
-pnpm tsc-check # Checks the types
-```
-
-CI runs the same checks. While you work, `pnpm start` also shows type errors and the pre-commit hook lints and formats the files that you commit.
-
-**Note:** Linting and type checking need the generated GraphQL types. If you haven't run `pnpm start` yet, run `pnpm generate:gql-types` first.
 
 ## Database Migrations and Seeding
 
@@ -474,33 +285,6 @@ docker compose --profile test down
 ```
 
 Every test file starts with empty tables, and files run at the same time. Tests in the same file share the database, so create the data you need inside of each test and only check that data. Redis is shared by all files.
-
-## Naming Convention
-
-### For files and folders
-
-Generally, use `kebab-case`.
-
-In most cases, we include the file `functionality` in its file name in the format:
-
-`<file-name>.<functionality>.<extension>`
-
-For example:
-
-- get-users`.use-case`.ts
-- sort-direction`.enum`.ts
-- user`.factory`.ts
-- bcrypt`.util`.ts
-
-TypeScript `Interface` and `Type` file names should match their definition name.
-
-For example:
-
-| Interface/Type name   | File name                |
-| --------------------- | ------------------------ |
-| `IAccessTokenPayload` | `IAccessTokenPayload`.ts |
-| `IContext`            | `IContext`.ts            |
-| `ErrorHandler`        | `ErrorHandler`.ts        |
 
 ## Deployment
 

@@ -1,5 +1,6 @@
 import { db } from '#db';
-import { expect, test } from 'vitest';
+import { sql } from 'kysely';
+import { expect, test, vi } from 'vitest';
 import { createUser } from '../helpers/create-user.ts';
 import { startApp } from '../helpers/start-app.ts';
 
@@ -28,6 +29,26 @@ test('rejects an email that is already taken', async () => {
 
   expect(response.status).toBe(422);
   expect(await response.json()).toMatchObject({ code: 'BAD_INPUT', data: { email: ['Email already taken'] } });
+});
+
+test('rejects an email that gets taken by a request at the same time', async () => {
+  const input = { email: 'maria@app.com', password: 'my-password', firstName: 'Maria', lastName: 'dela Cruz' };
+
+  // The transaction isn't committed yet, so nobody else can see this user.
+  const otherRequest = await db.startTransaction().execute();
+  await createUser({ email: input.email }, otherRequest);
+
+  const response = request('/api/v1/auth/register', { method: 'POST', body: input });
+
+  // Postgres makes the second insert wait until it knows if the first one gets committed.
+  await vi.waitFor(async () => {
+    const { rows } = await sql`SELECT FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`.execute(db);
+    expect(rows).toHaveLength(1);
+  }, 10_000);
+  await otherRequest.commit().execute();
+
+  expect((await response).status).toBe(422);
+  expect(await (await response).json()).toMatchObject({ code: 'BAD_INPUT', data: { email: ['Email already taken'] } });
 });
 
 test('lists the fields that are invalid', async () => {

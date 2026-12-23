@@ -1,3 +1,4 @@
+import type { RedisOptions } from 'ioredis';
 import { Redis } from 'ioredis';
 import { env } from '#config/environment.ts';
 
@@ -7,8 +8,8 @@ export function disconnectRedisClients() {
 }
 
 // Call the `exec()` method to get a Promise-based return
-export function createRedisClient(): Redis {
-  const redisClient = new Redis(env.REDIS_CONNECTION_URL);
+export function createRedisClient(options: RedisOptions = {}): Redis {
+  const redisClient = new Redis(env.REDIS_CONNECTION_URL, options);
 
   redisClients.push(redisClient);
 

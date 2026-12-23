@@ -4,7 +4,8 @@ import { ApolloServer } from '@apollo/server';
 import { ApolloServerErrorCode, unwrapResolverError } from '@apollo/server/errors';
 import { expressMiddleware } from '@as-integrations/express5';
 import { depthLimit } from '@graphile/depth-limit';
-import { GraphQLError } from 'graphql';
+import type { GraphQLFormattedError } from 'graphql';
+import { GraphQLError, specifiedRules, validate } from 'graphql';
 import { initializeSchema } from './schema.ts';
 import { env } from '#config/environment.ts';
 import { initLoaders } from './init-loaders.ts';
@@ -37,6 +38,43 @@ interface IGraphQLSubscriptionConnectionParams {
    * */
   sessionHandle?: string;
 }
+
+// By default, this also limits nested lists and fields that reference themselves. e.g. friends of friends of friends.
+// https://github.com/graphile/depth-limit#options
+const validationRules = [depthLimit({ maxDepth: 10 })];
+
+/**
+ * Turns an error into what the client receives, both over HTTP and WebSocket.
+ */
+const formatError = (formattedError: GraphQLFormattedError, error: unknown): GraphQLFormattedError => {
+  // Errors raised by GraphQL itself because of a bad request (e.g. syntax, validation, invalid variables)
+  // already have the proper error code so there's no need to normalize them.
+  if (
+    unwrapResolverError(error) instanceof GraphQLError &&
+    formattedError.extensions?.code !== ApolloServerErrorCode.INTERNAL_SERVER_ERROR
+  ) {
+    return formattedError;
+  }
+
+  const err = handleError(error as Error);
+
+  return {
+    ...formattedError,
+    message: err.message,
+    extensions: {
+      ...formattedError.extensions,
+      code: err.errorCodename,
+      data: err.payload,
+      stacktrace: err.stack,
+    },
+  };
+};
+
+/**
+ * Over HTTP, Apollo gives errors without a code one of its own before it calls `formatError`. This does the same for WebSocket.
+ */
+const formatWebSocketError = (error: GraphQLError, defaultCode: ApolloServerErrorCode): GraphQLFormattedError =>
+  formatError({ ...error.toJSON(), extensions: { code: defaultCode, ...error.extensions } }, error.cause ?? error);
 
 export const initApolloGraphqlServer = async (app: Express, httpServer: Server): Promise<ApolloServer<IGraphQLContext>> => {
   const GRAPHQL_PATH = '/graphql';
@@ -73,6 +111,32 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
           userId,
         };
       },
+
+      // These do what Apollo does for requests over HTTP.
+      validate: (schemaToUse, document) => validate(schemaToUse, document, [...specifiedRules, ...validationRules]),
+      onNext: (ctx, id, payload, args, result) => ({
+        ...result,
+        errors: result.errors?.map((error) =>
+          // Errors from resolvers have a path. The others are about the request, e.g. an invalid variable.
+          formatWebSocketError(error, error.path ? ApolloServerErrorCode.INTERNAL_SERVER_ERROR : ApolloServerErrorCode.BAD_USER_INPUT),
+        ),
+      }),
+      onError: (ctx, id, payload, errors) =>
+        errors.map((error) =>
+          // Errors with a cause happened while waiting for events. The others are about the request, e.g. an unknown field.
+          formatWebSocketError(
+            error,
+            error.cause ? ApolloServerErrorCode.INTERNAL_SERVER_ERROR : ApolloServerErrorCode.GRAPHQL_VALIDATION_FAILED,
+          ),
+        ),
+
+      // Only used for queries and mutations. They need the context of an HTTP request, e.g. to set cookies when logging in.
+      execute: () => ({
+        errors: [
+          new GraphQLError('Only subscriptions are supported over WebSocket.', { extensions: { code: ApolloServerErrorCode.BAD_REQUEST } }),
+        ],
+      }),
+
       onConnect: async (ctx) => {
         if (!env.isProduction) console.info('Client connected');
 
@@ -99,32 +163,8 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
   const apolloServer = new ApolloServer<IGraphQLContext>({
     schema,
     introspection: !env.isProduction,
-
-    formatError: (gqlFormattedError, error) => {
-      // Errors raised by GraphQL itself because of a bad request (e.g. syntax, validation, invalid variables)
-      // already have the proper error code so there's no need to normalize them.
-      if (
-        unwrapResolverError(error) instanceof GraphQLError &&
-        gqlFormattedError.extensions?.code !== ApolloServerErrorCode.INTERNAL_SERVER_ERROR
-      ) {
-        return gqlFormattedError;
-      }
-
-      const err = handleError(error as Error);
-
-      return {
-        ...gqlFormattedError,
-        extensions: {
-          ...gqlFormattedError.extensions,
-          code: err.errorCodename,
-          data: err.payload,
-          stacktrace: err.stack,
-        },
-      };
-    },
-    // By default, this also limits nested lists and fields that reference themselves. e.g. friends of friends of friends.
-    // https://github.com/graphile/depth-limit#options
-    validationRules: [depthLimit({ maxDepth: 10 })],
+    formatError,
+    validationRules,
     plugins: [
       // Proper shutdown for the HTTP Server.
       ApolloServerPluginDrainHttpServer({ httpServer }),

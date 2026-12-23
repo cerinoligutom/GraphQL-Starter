@@ -22,7 +22,15 @@ export async function getUsersUseCase(dto: GetUsersDTO, ctx: IContext): Promise<
 
   const { offset, limit } = await validateDTO(dto);
 
-  const users = await db.selectFrom('users').selectAll().offset(offset).limit(limit).execute();
+  const users = await db
+    .selectFrom('users')
+    .selectAll()
+    // Pages need a fixed order. Otherwise, a user could be on two pages or on none, e.g. if one gets updated in between.
+    .orderBy('createdAt')
+    .orderBy('id')
+    .offset(offset)
+    .limit(limit)
+    .execute();
 
   return {
     data: users,

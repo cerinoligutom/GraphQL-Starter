@@ -44,18 +44,18 @@ export const _dummyResolver: GQL_SubscriptionResolvers['_dummy'] = {
 };
 
 // -- Ignore --
-let timeout: NodeJS.Timeout;
+let timeout: NodeJS.Timeout | undefined;
 let count = 0;
 function startTicker(): void {
-  if (!timeout) {
-    timeout = setInterval(() => {
-      count += 1;
+  timeout ??= setInterval(() => {
+    count += 1;
 
-      const publishedValue = `Dummy Subscription Resolver Tick # ${count}`;
-      console.info(`Publishing: ${publishedValue}`);
-      void dummyPubSub.publishDummyEvent({
-        dummy: publishedValue,
-      });
-    }, 1000);
-  }
+    const publishedValue = `Dummy Subscription Resolver Tick # ${count}`;
+    console.info(`Publishing: ${publishedValue}`);
+    dummyPubSub.publishDummyEvent({ dummy: publishedValue }).catch(() => {
+      // Redis isn't available, e.g. because the app is shutting down. The next subscriber starts it again.
+      clearInterval(timeout);
+      timeout = undefined;
+    });
+  }, 1000);
 }

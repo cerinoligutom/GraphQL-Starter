@@ -1,4 +1,4 @@
-/* eslint-disable arrow-body-style */
+/* oxlint-disable arrow-body-style */
 
 import { mergeResolvers, mergeTypeDefs } from '@graphql-tools/merge';
 import { loadFiles } from '@graphql-tools/load-files';

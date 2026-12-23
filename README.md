@@ -41,7 +41,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - pgAdmin for managing the PostgreSQL Database
 - Redis for Caching and GraphQL Subscription
 - RedisCommander for managing the Redis Database
-- Pre-commit hook for auto formatting files with Husky, Lint-Staged and Prettier
+- Pre-commit hook for linting and auto formatting files with Husky, Lint-Staged, Oxlint and Oxfmt
 - Zod for schema validations
 - GraphQL Subscription example
 - Dockerized containers for both development and production
@@ -177,12 +177,12 @@ If first time setting up:
 | .husky/pre-commit                                     | Git hook that runs Lint-Staged before every commit.                                         |
 | .gitignore                                            | Folder and files that should be ignored by git.                                             |
 | .lintstagedrc                                         | Lint-Staged config. Run commands against staged git files.                                  |
-| .prettierrc                                           | Prettier config. An opinionated code formatter.                                             |
+| .oxfmtrc.json                                         | Oxfmt config. An opinionated code formatter.                                                |
 | codegen.yml                                           | GraphQL Code Generator (file watcher) config file.                                          |
 | docker-compose.yml                                    | Docker compose config file.                                                                 |
 | Dockerfile                                            | `Production` Docker config file.                                                            |
 | Dockerfile.dev                                        | `Development` Docker config file used by `docker-compose`.                                  |
-| eslint.config.js                                      | Linter rules are defined here.                                                              |
+| oxlint.config.ts                                      | Linter rules are defined here.                                                              |
 | pnpm-workspace.yaml                                   | pnpm settings. e.g. which dependencies are allowed to run install scripts.                  |
 | scripts/\*                                            | Commands used only during development. See `scripts` in `package.json`.                     |
 | scripts/watch-graphql.ts                              | Regenerates the GraphQL types when a `.graphql` file changes. Part of `pnpm start`.         |
@@ -207,7 +207,7 @@ This is a native Node feature called [subpath imports](https://nodejs.org/api/pa
 Node runs the `.ts` files directly by [stripping the types](https://nodejs.org/api/typescript.html#type-stripping), both in development and in production. `tsc` is only used for type checking. There are two things to keep in mind:
 
 - Syntax that needs to be transpiled such as `enum`, `namespace` and constructor parameter properties can't be used. TypeScript will report an error if you do. For enums, use a `const` object instead. See `src/shared/constants/sort-direction.enum.ts` for an example.
-- Types have to be imported with `import type`. ESLint can fix this for you.
+- Types have to be imported with `import type`. Oxlint can fix this for you.
 
 ## Sample Environment File
 
@@ -594,7 +594,6 @@ If something is unclear, confusing, or needs to be refactored, please let me kno
 
 It might not look good to list it here but I think it's important for you to be aware of the issues currently being worked on (and hopefully get a fix from their respective authors/maintainers soon) as you'd still end up with these issues if you were to implement these yourself and use the same dependencies.
 
-- **TypeScript v7** - Staying on v6 because `typescript-eslint` doesn't support v7 yet. The project already compiles with v7.
 - **ioredis v6** - `graphql-redis-subscriptions` only lists v5 as supported. See the `overrides` in `pnpm-workspace.yaml`.
 
 ## License

@@ -1,10 +1,11 @@
 {
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "tabWidth": 2,
   "printWidth": 140,
   "singleQuote": true,
   "semi": true,
   "trailingComma": "all",
   "htmlWhitespaceSensitivity": "ignore",
-  "endOfLine": "auto",
-  "useTabs": false
+  "useTabs": false,
+  "sortPackageJson": false
 }

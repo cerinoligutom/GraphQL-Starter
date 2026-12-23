@@ -28,6 +28,23 @@ export default defineConfig({
           },
         },
       },
+      {
+        test: {
+          name: 'integration',
+          include: ['tests/integration/**/*.test.ts'],
+          globalSetup: 'tests/integration/global-setup.ts',
+          setupFiles: 'tests/integration/setup.ts',
+          // Hashing a password takes about a second, and longer on a slow machine.
+          testTimeout: 30_000,
+          env: {
+            // Set here so that the values in your `.env` file don't affect the tests.
+            SUPERTOKENS_API_KEY: 'graphql-starter-supertokens-api-key',
+            SUPERTOKENS_APP_NAME: 'GraphQL Starter',
+            SUPERTOKENS_API_DOMAIN: 'http://localhost',
+            SUPERTOKENS_WEBSITE_DOMAIN: 'http://localhost',
+          },
+        },
+      },
     ],
   },
 });

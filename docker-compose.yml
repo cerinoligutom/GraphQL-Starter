@@ -3,7 +3,7 @@
 # Is one of the ports already taken? Set another one in `.env`. See "Port conflicts" in the README.
 services:
   db:
-    image: postgres:18-alpine
+    image: &postgres-image postgres:18-alpine
     user: root
     restart: always
     ports:
@@ -35,7 +35,7 @@ services:
       - ./docker-volumes/pgadmin:/var/lib/pgadmin
 
   redis:
-    image: redis:8-alpine
+    image: &redis-image redis:8-alpine
     user: root
     restart: always
     ports:
@@ -53,7 +53,7 @@ services:
       - REDIS_HOSTS=local:redis:6379
 
   supertokens:
-    image: supertokens/supertokens-postgresql:12.6
+    image: &supertokens-image supertokens/supertokens-postgresql:12.6
     user: root
     restart: always
     depends_on:
@@ -77,3 +77,45 @@ services:
       API_KEYS: 'graphql-starter-supertokens-api-key'
     ports:
       - '${SUPERTOKENS_PORT:-3567}:3567'
+
+  # The services below are only for the integration tests, which start them when needed. `docker compose up` skips them.
+  # Their data is only kept in memory and Docker picks free ports, so they can't get in the way of the services above.
+
+  test-db:
+    profiles: ['test']
+    image: *postgres-image
+    ports:
+      - '127.0.0.1::5432'
+    environment:
+      POSTGRES_PASSWORD: password
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres']
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
+  test-redis:
+    profiles: ['test']
+    image: *redis-image
+    ports:
+      - '127.0.0.1::6379'
+
+  test-supertokens:
+    profiles: ['test']
+    image: *supertokens-image
+    depends_on:
+      test-db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1::3567'
+    environment:
+      # It also works without a database, but then requests fail when tests run at the same time.
+      POSTGRESQL_CONNECTION_URI: 'postgresql://postgres:password@test-db:5432/postgres'
+      API_KEYS: 'graphql-starter-supertokens-api-key'
+    healthcheck:
+      test: ['CMD', 'curl', '-sf', 'http://127.0.0.1:3567/hello']
+      interval: 1s
+      timeout: 5s
+      retries: 60

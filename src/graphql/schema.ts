@@ -1,5 +1,6 @@
 /* oxlint-disable arrow-body-style */
 
+import path from 'node:path';
 import { mergeResolvers, mergeTypeDefs } from '@graphql-tools/merge';
 import { loadFiles } from '@graphql-tools/load-files';
 import { makeExecutableSchema } from '@graphql-tools/schema';
@@ -7,12 +8,16 @@ import * as scalars from '#graphql/scalars';
 import * as enums from '#graphql/enums';
 import type { GraphQLSchema } from 'graphql';
 
+// By default, the files are looked up in the folder that the app is started from.
+const globOptions = { cwd: path.join(import.meta.dirname, '../modules') };
+
 const getTypeDefs = async () => {
-  return loadFiles('src/modules/**/*.graphql');
+  return loadFiles('**/*.graphql', { globOptions });
 };
 
 const getResolvers = async () => {
-  return loadFiles('src/modules/**/graphql/resolvers/index.*', {
+  return loadFiles('**/graphql/resolvers/index.*', {
+    globOptions,
     ignoreIndex: false,
     extensions: ['.js', '.ts'],
   });

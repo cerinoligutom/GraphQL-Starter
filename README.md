@@ -34,7 +34,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - Apollo GraphQL as middleware for Node Express
 - Centralized error handling
   - See `src/errors/base.error.ts` and `src/errors/error-handler/index.ts`.
-  - For GraphQL, see `src/graphql/index.ts` and look for the `formatError` of Apollo.
+  - For GraphQL, see `formatError` in `src/graphql/index.ts`. It's used for both HTTP and WebSocket.
   - For REST, see `src/middlewares/error.middleware.ts`.
 - Automatic type code generation for GraphQL resolvers with GraphQL Code Generator
 - Facebook Dataloader for caching and batching
@@ -45,7 +45,7 @@ A boilerplate for TypeScript + Node Express + Apollo GraphQL APIs.
 - RedisCommander for managing the Redis Database
 - Pre-commit hook for linting and auto formatting files with Husky, Lint-Staged, Oxlint and Oxfmt
 - Zod for schema validations
-- GraphQL Subscription example
+- GraphQL Subscription example. WebSocket connections only accept subscriptions, so send queries and mutations over HTTP.
 - Docker Compose for the services used in development
 - Multi-stage Docker build for production
 - Kysely for query building and database migrations

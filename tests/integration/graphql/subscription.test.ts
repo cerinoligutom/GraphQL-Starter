@@ -39,31 +39,34 @@ test('rejects queries and mutations', async () => {
   expect(await subscribe('mutation { _dummy }')).toEqual(response);
 });
 
-test('formats errors that are thrown by a resolver', async () => {
-  vi.spyOn(dummyPubSub, 'asyncIterableIterator').mockImplementationOnce(() => {
-    throw new UnauthenticatedError();
-  });
+const internalError = { message: 'An unhandled error has occurred', extensions: { code: 'INTERNAL_SERVER_ERROR' } };
 
-  expect(await subscribe('subscription { _dummy { dummy } }')).toMatchObject({
-    errors: [{ message: 'Unauthenticated. Please try logging in again.', extensions: { code: 'UNAUTHENTICATED' } }],
+test.for([
+  { name: 'our own errors', error: new UnauthenticatedError(), expected: { extensions: { code: 'UNAUTHENTICATED' } } },
+  { name: 'unknown errors', error: new Error('secret'), expected: internalError },
+  { name: 'GraphQL errors without a code', error: new GraphQLError('secret'), expected: internalError },
+  {
+    name: 'GraphQL errors with a code',
+    error: new GraphQLError('Not allowed', { extensions: { code: 'FORBIDDEN' } }),
+    expected: { message: 'Not allowed', extensions: { code: 'FORBIDDEN' } },
+  },
+])('formats $name', async ({ error, expected }) => {
+  vi.spyOn(dummyPubSub, 'asyncIterableIterator').mockImplementationOnce(() => {
+    throw error;
   });
+  expect(await subscribe('subscription { _dummy { dummy } }')).toMatchObject({ errors: [expected] });
+
+  // While waiting for events. In this case, the error also ends the subscription.
+  vi.spyOn(pubSubEngine, 'subscribe').mockRejectedValueOnce(error);
+  await expect(subscribe('subscription { _dummy { dummy } }')).rejects.toMatchObject([expected]);
 });
 
-// Over HTTP, Apollo treats these as internal errors too.
-test('hides errors that have no code', async () => {
-  vi.spyOn(dummyPubSub, 'asyncIterableIterator').mockImplementationOnce(() => {
-    throw new GraphQLError('relation "users" does not exist');
-  });
-
-  expect(await subscribe('subscription { _dummy { dummy } }')).toMatchObject({
-    errors: [{ message: 'An unhandled error has occurred', extensions: { code: 'INTERNAL_SERVER_ERROR' } }],
-  });
-});
-
-test('formats errors that happen while waiting for events', async () => {
-  vi.spyOn(pubSubEngine, 'subscribe').mockRejectedValueOnce(new Error('connect ECONNREFUSED 10.0.0.1:6379'));
-
-  await expect(subscribe('subscription { _dummy { dummy } }')).rejects.toMatchObject([
-    { message: 'An unhandled error has occurred', extensions: { code: 'INTERNAL_SERVER_ERROR' } },
+test('explains what is wrong with a request', async () => {
+  await expect(subscribe('subscription { nope }')).rejects.toMatchObject([
+    { message: 'Cannot query field "nope" on type "Subscription".', extensions: { code: 'GRAPHQL_VALIDATION_FAILED' } },
   ]);
+
+  expect(await subscribe('subscription ($skip: Boolean!) { _dummy { dummy @skip(if: $skip) } }')).toMatchObject({
+    errors: [{ message: expect.stringContaining('Variable "$skip"'), extensions: { code: 'BAD_USER_INPUT' } }],
+  });
 });

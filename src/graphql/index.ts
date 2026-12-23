@@ -70,6 +70,12 @@ const formatError = (formattedError: GraphQLFormattedError, error: unknown): Gra
   };
 };
 
+/**
+ * Over HTTP, Apollo gives errors without a code one of its own before it calls `formatError`. This does the same for WebSocket.
+ */
+const formatWebSocketError = (error: GraphQLError, defaultCode: ApolloServerErrorCode): GraphQLFormattedError =>
+  formatError({ ...error.toJSON(), extensions: { code: defaultCode, ...error.extensions } }, error.cause ?? error);
+
 export const initApolloGraphqlServer = async (app: Express, httpServer: Server): Promise<ApolloServer<IGraphQLContext>> => {
   const GRAPHQL_PATH = '/graphql';
   const schema = await initializeSchema();
@@ -111,11 +117,18 @@ export const initApolloGraphqlServer = async (app: Express, httpServer: Server):
       onNext: (ctx, id, payload, args, result) => ({
         ...result,
         errors: result.errors?.map((error) =>
-          // Without a code, it's an internal error. Apollo sets the same code before it calls `formatError`.
-          formatError({ ...error.toJSON(), extensions: { code: ApolloServerErrorCode.INTERNAL_SERVER_ERROR, ...error.extensions } }, error),
+          // Errors from resolvers have a path. The others are about the request, e.g. an invalid variable.
+          formatWebSocketError(error, error.path ? ApolloServerErrorCode.INTERNAL_SERVER_ERROR : ApolloServerErrorCode.BAD_USER_INPUT),
         ),
       }),
-      onError: (ctx, id, payload, errors) => errors.map((error) => formatError(error.toJSON(), error.cause ?? error)),
+      onError: (ctx, id, payload, errors) =>
+        errors.map((error) =>
+          // Errors with a cause happened while waiting for events. The others are about the request, e.g. an unknown field.
+          formatWebSocketError(
+            error,
+            error.cause ? ApolloServerErrorCode.INTERNAL_SERVER_ERROR : ApolloServerErrorCode.GRAPHQL_VALIDATION_FAILED,
+          ),
+        ),
 
       // Only used for queries and mutations. They need the context of an HTTP request, e.g. to set cookies when logging in.
       execute: () => ({

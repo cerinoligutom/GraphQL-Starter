@@ -2,8 +2,8 @@ import { Redis } from 'ioredis';
 import { env } from '#config/environment.ts';
 
 const redisClients: Redis[] = [];
-export async function disconnectRedisClients() {
-  await Promise.all(redisClients.map((client) => client.disconnect()));
+export function disconnectRedisClients() {
+  redisClients.forEach((client) => client.disconnect());
 }
 
 // Call the `exec()` method to get a Promise-based return

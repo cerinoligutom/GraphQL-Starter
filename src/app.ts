@@ -21,57 +21,56 @@ import { disconnectRedisClients } from '#redis';
 
 const app = express();
 
-(async () => {
-  console.info(`${'='.repeat(30)}`);
-  console.info(`NODE_ENV: ${env.NODE_ENV}`);
-  console.info(`${'='.repeat(30)}`);
+console.info(`${'='.repeat(30)}`);
+console.info(`NODE_ENV: ${env.NODE_ENV}`);
+console.info(`${'='.repeat(30)}`);
 
-  // IMPORTANT:
-  // In case your app is running behind a proxy, you should configure this.
-  // Elastic Beanstalk instances for example has an nginx proxy by default.
-  // Read more at https://expressjs.com/en/guide/behind-proxies.html
-  app.set('trust proxy', true);
+// IMPORTANT:
+// In case your app is running behind a proxy, you should configure this.
+// Elastic Beanstalk instances for example has an nginx proxy by default.
+// Read more at https://expressjs.com/en/guide/behind-proxies.html
+app.set('trust proxy', true);
 
-  // https://github.com/graphql/graphql-playground/issues/1283#issuecomment-1012913186
-  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+// https://github.com/graphql/graphql-playground/issues/1283#issuecomment-1012913186
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 
-  app.use(cookieParser());
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
-  app.use(corsMiddleware());
-  app.use(superTokensMiddleware());
+app.use(cookieParser());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(corsMiddleware());
+app.use(superTokensMiddleware());
 
-  app.use(['/api', '/graphql'], verifySession({ sessionRequired: false }));
-  app.use(createContextMiddleware());
+app.use(['/api', '/graphql'], verifySession({ sessionRequired: false }));
+app.use(createContextMiddleware());
 
-  const routers: Router[] = [
-    // IMPORTANT: Add app routers here
-    maintenanceRouter,
-    authRouter,
-    userRouter,
-  ];
-  app.use(routers);
+const routers: Router[] = [
+  // IMPORTANT: Add app routers here
+  maintenanceRouter,
+  authRouter,
+  userRouter,
+];
+app.use(routers);
 
-  app.use(superTokensErrorHandler());
-  app.use(errorMiddleware());
+app.use(superTokensErrorHandler());
+app.use(errorMiddleware());
 
-  const httpServer = http.createServer(app);
+const httpServer = http.createServer(app);
 
-  const apolloServer = await initApolloGraphqlServer(app, httpServer);
+const apolloServer = await initApolloGraphqlServer(app, httpServer);
 
-  const shutdown = async (signal: NodeJS.Signals) => {
-    console.info(`${signal} received, server is starting cleanup`);
+const shutdown = async (signal: NodeJS.Signals) => {
+  console.info(`${signal} received, server is starting cleanup`);
 
-    // This also gracefully closes the HTTP and WebSocket servers. See the drain plugins in `src/graphql/index.ts`.
-    await apolloServer.stop();
-    await Promise.all([db.destroy(), disconnectRedisClients()]);
+  // This also gracefully closes the HTTP and WebSocket servers. See the drain plugins in `src/graphql/index.ts`.
+  await apolloServer.stop();
+  disconnectRedisClients();
+  await db.destroy();
 
-    process.exit(0);
-  };
-  process.once('SIGTERM', shutdown);
-  process.once('SIGINT', shutdown);
+  process.exit(0);
+};
+process.once('SIGTERM', (signal) => void shutdown(signal));
+process.once('SIGINT', (signal) => void shutdown(signal));
 
-  httpServer.listen(env.PORT, () => {
-    console.info(`Server is now up @ ${env.PORT}`);
-  });
-})();
+httpServer.listen(env.PORT, () => {
+  console.info(`Server is now up @ ${env.PORT}`);
+});

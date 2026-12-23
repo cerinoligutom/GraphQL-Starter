@@ -54,10 +54,9 @@ async function seed() {
       }
     });
 }
-seed()
-  .catch(async (err) => {
-    console.error(err);
-  })
-  .finally(async () => {
-    db.destroy();
-  });
+
+try {
+  await seed();
+} finally {
+  await db.destroy();
+}

@@ -48,12 +48,12 @@ let timeout: NodeJS.Timeout;
 let count = 0;
 function startTicker(): void {
   if (!timeout) {
-    timeout = setInterval(async () => {
+    timeout = setInterval(() => {
       count += 1;
 
       const publishedValue = `Dummy Subscription Resolver Tick # ${count}`;
       console.info(`Publishing: ${publishedValue}`);
-      await dummyPubSub.publishDummyEvent({
+      void dummyPubSub.publishDummyEvent({
         dummy: publishedValue,
       });
     }, 1000);

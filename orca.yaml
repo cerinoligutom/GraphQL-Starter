@@ -4,6 +4,8 @@ scripts:
   setup: |
     pnpm install --frozen-lockfile
     pnpm generate:gql-types
+  # Runs before a worktree is removed. It doesn't matter if Docker isn't running.
+  archive: docker compose --profile test down || true
 
 # Agents start once setup has finished.
 setupAgentStartupPolicy: wait-for-setup

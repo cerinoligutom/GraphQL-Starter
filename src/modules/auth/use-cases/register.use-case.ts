@@ -1,7 +1,7 @@
 import { db } from '#db';
 import { UserSchema } from '#db/schema';
 import type { User } from '#db/types.ts';
-import { BadInputError, InternalServerError } from '#errors';
+import { BadInputError } from '#errors';
 import type { IContext } from '#shared/interfaces';
 import { bcryptUtil, createSchemaValidator } from '#utils';
 import type { Selectable } from 'kysely';
@@ -26,11 +26,6 @@ export async function registerUseCase(dto: RegisterDTO, ctx: IContext): Promise<
 
   const hash = await bcryptUtil.generateHash(password);
 
-  const existingEmail = await db.selectFrom('users').select('email').where('email', '=', email).executeTakeFirst();
-  if (existingEmail) {
-    throw new BadInputError({ email: ['Email already taken'] });
-  }
-
   const user = await db
     .insertInto('users')
     .values({
@@ -42,11 +37,13 @@ export async function registerUseCase(dto: RegisterDTO, ctx: IContext): Promise<
       hashedPassword: hash,
       updatedAt: new Date(),
     })
+    // Looking for the email first wouldn't be enough because another request could register it at the same time.
+    .onConflict((conflict) => conflict.column('email').doNothing())
     .returningAll()
     .executeTakeFirst();
 
   if (!user) {
-    throw new InternalServerError('Failed to create user');
+    throw new BadInputError({ email: ['Email already taken'] });
   }
 
   return { user };
